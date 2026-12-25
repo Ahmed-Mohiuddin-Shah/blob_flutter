@@ -106,7 +106,7 @@ The full logo, never redrawn or recoloured, at 48px or more. Tiny spots (browser
 
 When two blobs meet, split or change place, they stretch and merge like liquid. Only plain coloured blobs do this. Pictures and text stay sharp and sit on top.
 
-- `LiquidMarker`: the current tab or filter pill pours into the next one.
+- `LiquidMarker`: the current tab or filter pill stretches into the next one. It is always one connected drop, never several.
 - `BlobSpinner`, `LiquidRefresh`, `LiquidProgress`: loading, pull to refresh, and finished pieces joining one blob.
 - `LiquidBurst`: a favourite throws drops.
 - `BlobRevealPage`: a create page opens out of the button that was tapped.
