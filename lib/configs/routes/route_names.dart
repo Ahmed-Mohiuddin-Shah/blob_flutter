@@ -39,6 +39,28 @@ abstract final class RouteNames {
   static const profileBlobber = '/profile/blobber';
   static const profileBlobberAssociate = '/profile/blobber/associate';
 
+  static const stickerClaim = '/stickers/:slug/claim';
+  static const collectionEdit = '/collections/:slug/edit';
+  static const myCollections = '/whatsapp-export';
+  static const collectionWhatsapp = '/collections/:slug/whatsapp';
+
+  /// The Stickers and Search tabs as pages of their own, above whatever led
+  /// there.
+  static const browse = '/browse/stickers';
+  static const browseSearch = '/browse/search';
+
+  static String browseCategory(String slug) => '$browse?category=$slug';
+  static String browseTag(String tag) =>
+      '$browseSearch?q=${Uri.encodeQueryComponent(tag)}';
+
+  static String whatsappPack(String slug) => '/collections/$slug/whatsapp';
+  static String edit(String slug) => '/stickers/$slug/edit';
+  static String compose(String slug) => '/stickers/$slug/compose';
+  static String remix(String slug) => '/stickers/$slug/remix';
+  static String claim(String id) => '/stickers/$id/claim';
+  static String editCollection(String slug) => '/collections/$slug/edit';
+  static String uploadsWith(String status) => '$uploads?status=$status';
+
   static String sticker(String slug) => '/stickers/$slug';
   static String collection(String slug) => '/collections/$slug';
   static String sheet(String slug) => '/prints/sheets/$slug';

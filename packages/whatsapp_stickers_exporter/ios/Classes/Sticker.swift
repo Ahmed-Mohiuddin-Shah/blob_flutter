@@ -69,9 +69,10 @@ class Sticker {
 
     let imageData: ImageData
     let emojis: [String]?
+    let soundData: Data?
 
     var bytesSize: Int64 {
-        return imageData.bytesSize
+        return imageData.bytesSize + Int64(soundData?.count ?? 0)
     }
 
     /**
@@ -88,7 +89,16 @@ class Sticker {
      - .animatedImagesNotSupported if the image is animated
      - .tooManyEmojis if there are too many emojis assigned to the sticker
      */
-    init(contentsOfFile filename: String, emojis: [String]?) throws {
+    init(contentsOfFile filename: String, soundFile: String?, emojis: [String]?) throws {
+        if let soundFile = soundFile {
+            let sound = try Data(contentsOf: URL(fileURLWithPath: soundFile))
+            guard !sound.isEmpty && sound.count <= Limits.MaxSoundFileSize else {
+                throw StickerPackError.badSound
+            }
+            self.soundData = sound
+        } else {
+            self.soundData = nil
+        }
         self.imageData = try ImageData.imageDataIfCompliant(contentsOfFile: filename, isTray: false)
         self.emojis = try StickerEmojis.canonicalizedEmojis(rawEmojis: emojis)
     }
@@ -107,6 +117,7 @@ class Sticker {
      - .tooManyEmojis if there are too many emojis assigned to the sticker
      */
     init(imageData: Data, type: ImageDataExtension, emojis: [String]?) throws {
+        self.soundData = nil
         self.imageData = try ImageData.imageDataIfCompliant(rawData:imageData, extensionType: type, isTray: false)
         self.emojis = try StickerEmojis.canonicalizedEmojis(rawEmojis: emojis)
     }

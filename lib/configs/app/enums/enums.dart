@@ -1,1 +1,0 @@
-enum SnackbarType { success, error }

@@ -1,4 +1,5 @@
 import 'package:blob_flutter/configs/app/extensions/x_safe_cubit_mixin.dart';
+import 'package:blob_flutter/configs/remote/api/api_error.dart';
 import 'package:blob_flutter/configs/remote/api/app_version/app_version_repo.dart';
 import 'package:blob_flutter/data/models/app_version/app_version_check_model.dart';
 import 'package:equatable/equatable.dart';
@@ -9,7 +10,7 @@ class AppVersionState extends Equatable {
 
   final AppVersionCheckModel? check;
   final bool loading;
-  final String? error;
+  final ApiError? error;
 
   bool get isForceUpdate => check?.status == 'force_update';
   bool get isSuggestUpdate => check?.status == 'suggest_update';
@@ -17,7 +18,7 @@ class AppVersionState extends Equatable {
   AppVersionState copyWith({
     AppVersionCheckModel? check,
     bool? loading,
-    String? error,
+    ApiError? error,
   }) => AppVersionState(
     check: check ?? this.check,
     loading: loading ?? this.loading,
@@ -35,11 +36,7 @@ class AppVersionCubit extends Cubit<AppVersionState> with XSafeEmitMixin {
     xSafeEmit(state.copyWith(loading: true, error: null));
     final result = await AppVersionRepo.check();
     xSafeEmit(
-      state.copyWith(
-        loading: false,
-        check: result.data,
-        error: result.error?.message,
-      ),
+      state.copyWith(loading: false, check: result.data, error: result.error),
     );
   }
 }

@@ -20,6 +20,7 @@ enum StickerPackError: Error {
 	case stickersNumOutsideAllowableRange
 	case stringTooLong
 	case tooManyEmojis
+	case badSound
 }
 
 /**
@@ -144,12 +145,12 @@ class StickerPack {
 	 - .stickersNumOutsideAllowableRange if current number of stickers is not withing limits
 	 - All exceptions from Sticker(contentsOfFile:emojis:)
 	 */
-	func addSticker(contentsOfFile filename: String, emojis: [String]?) throws {
-		guard stickers.count <= Limits.MaxStickersPerPack else {
+	func addSticker(contentsOfFile filename: String, soundFile: String? = nil, emojis: [String]?) throws {
+		guard stickers.count < Limits.MaxStickersPerPack else {
 			throw StickerPackError.stickersNumOutsideAllowableRange
 		}
 		
-		let sticker: Sticker = try Sticker(contentsOfFile: filename, emojis: emojis)
+		let sticker: Sticker = try Sticker(contentsOfFile: filename, soundFile: soundFile, emojis: emojis)
 		
 		stickers.append(sticker)
 	}
@@ -166,7 +167,7 @@ class StickerPack {
 	 - All exceptions from Sticker(imageData:type:emojis:)
 	 */
 	func addSticker(imageData: Data, type: ImageDataExtension, emojis: [String]?) throws {
-		guard stickers.count <= Limits.MaxStickersPerPack else {
+		guard stickers.count < Limits.MaxStickersPerPack else {
 			throw StickerPackError.stickersNumOutsideAllowableRange
 		}
 		
@@ -205,6 +206,9 @@ class StickerPack {
 				}
 				
 				stickerDict["emojis"] = sticker.emojis
+				if let sound = sticker.soundData {
+					stickerDict["sound_data"] = sound.base64EncodedString()
+				}
 				
 				stickersArray.append(stickerDict)
 			}

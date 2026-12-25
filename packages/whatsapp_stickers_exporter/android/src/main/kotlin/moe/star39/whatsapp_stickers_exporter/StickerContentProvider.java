@@ -53,6 +53,8 @@ public class StickerContentProvider extends ContentProvider {
 
     public static final String STICKER_FILE_NAME_IN_QUERY = "sticker_file_name";
     public static final String STICKER_FILE_EMOJI_IN_QUERY = "sticker_emoji";
+    /** Optional. WhatsApp before 2.26.48 ignores it. */
+    public static final String STICKER_SOUND_FILE_NAME_IN_QUERY = "sticker_sound_file_name";
 
     /**
      * Do not change the values in the UriMatcher because otherwise, WhatsApp will not be able to fetch the stickers from the ContentProvider.
@@ -147,12 +149,19 @@ public class StickerContentProvider extends ContentProvider {
             case STICKERS_CODE:
                 return "vnd.android.cursor.dir/vnd." + WhatsappStickersExporterPlugin.getContentProviderAuthority(context) + "." + STICKERS;
             case STICKERS_ASSET_CODE:
-                return "image/webp";
+                return assetType(Objects.requireNonNull(uri.getLastPathSegment()));
             case STICKER_PACK_TRAY_ICON_CODE:
                 return "image/png";
             default:
                 throw new IllegalArgumentException("Unknown URI: " + uri);
         }
+    }
+
+    private static String assetType(@NonNull String fileName) {
+        if (fileName.endsWith(".opus")) return "audio/ogg";
+        if (fileName.endsWith(".m4a")) return "audio/mp4";
+        if (fileName.endsWith(".png")) return "image/png";
+        return "image/webp";
     }
 
     private synchronized void readContentFile(@NonNull Context context) {
@@ -226,11 +235,11 @@ public class StickerContentProvider extends ContentProvider {
     @NonNull
     private Cursor getStickersForAStickerPack(@NonNull Uri uri) {
         final String identifier = uri.getLastPathSegment();
-        MatrixCursor cursor = new MatrixCursor(new String[]{STICKER_FILE_NAME_IN_QUERY, STICKER_FILE_EMOJI_IN_QUERY});
+        MatrixCursor cursor = new MatrixCursor(new String[]{STICKER_FILE_NAME_IN_QUERY, STICKER_FILE_EMOJI_IN_QUERY, STICKER_SOUND_FILE_NAME_IN_QUERY});
         for (StickerPack stickerPack : getStickerPackList()) {
             if (identifier.equals(stickerPack.identifier)) {
                 for (Sticker sticker : stickerPack.getStickers()) {
-                    cursor.addRow(new Object[]{sticker.imageFileName, TextUtils.join(",", sticker.emojis)});
+                    cursor.addRow(new Object[]{sticker.imageFileName, TextUtils.join(",", sticker.emojis), sticker.soundFileName});
                 }
             }
         }
@@ -259,7 +268,7 @@ public class StickerContentProvider extends ContentProvider {
                     return fetchFile(uri, am, fileName, identifier);
                 } else {
                     for (Sticker sticker : stickerPack.getStickers()) {
-                        if (fileName.equals(sticker.imageFileName)) {
+                        if (fileName.equals(sticker.imageFileName) || fileName.equals(sticker.soundFileName)) {
                             return fetchFile(uri, am, fileName, identifier);
                         }
                     }

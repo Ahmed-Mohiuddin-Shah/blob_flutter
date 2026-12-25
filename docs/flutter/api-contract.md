@@ -1,10 +1,12 @@
 # BLOB Flutter — API contract
 
-Base URL = site origin (`BASE_URL` / site origin). JSON unless noted multipart. IDs are **decimal strings**. Auth: `Authorization: Bearer <zitadel_access_token>` (optional where marked public).
+Base URL = site origin (`BASE_URL` / site origin). JSON unless noted multipart. IDs are **decimal strings**. Auth: `Authorization: Bearer <zitadel_access_token>` (optional where marked public). The first Bearer request from someone new creates their BLOB account (role `user`, or the role they already hold in Zitadel); there is no separate sign-up call.
 
 Errors: `{ "error": string }` with HTTP 4xx/5xx. Cursor lists: `{ "items": [...], "nextCursor": string | null }`.
 
-**Live note (prod `blob.mamajees.com`):** sticker / blobber / sheet / pack **detail routes take numeric ids only** (`BigInt(id)`). Passing a slug → 500/400. Collections use **slug**. Flutter resolves slug deep links via list/`q` then fetches by id.
+**Ids and slugs:** the web's `app-parity` branch lets sticker / blobber / sheet / pack **detail `GET`s** take an id or a slug. Until it is deployed, production takes numeric ids only (a slug gives 500 or 400), so the app falls back to finding slugs through list/`q`. Collections use **slug**. All sub-routes (`…/stickers`, `…/media/…`) take ids.
+
+**Guests and stale tokens:** routes that work for guests answer **200 as a guest** when the token has expired. The app therefore refreshes tokens before they expire instead of waiting for a 401.
 
 Composition / print host notes: [`docs/diff.md`](../diff.md), [`docs/print-layout-host.md`](../print-layout-host.md).
 
@@ -102,7 +104,7 @@ List card shape (live):
 
 ### `GET /api/stickers/{id}` (public w/ access rules)
 
-**`id` must be numeric.** Detail includes `media` as an **array**:
+Detail includes `media` as an **array**. `app-parity` adds `favourited`, `canEdit` and `remixedFrom` (`{id, slug, title}`, or `null` when the viewer can't open the original); the app treats them as optional:
 
 ```json
 {
@@ -129,9 +131,22 @@ Kinds: `image` \| `chat` \| `thumbnail` \| `mask` \| `gif` \| `video` \| `og` \|
 
 May return **403** for anonymous guests — Flutter soft-fails to an empty list.
 
-### Other sticker writes
+### Making and changing stickers (member)
 
-`POST /api/stickers`, `PATCH /api/stickers/{id}`, `POST …/composition`, `POST …/remix`, `POST …/attribution-claims` — member/auth as before.
+| Call | Notes |
+|------|-------|
+| `POST /api/assets` | Multipart `file`, `width`, `height`, `durationMs?`. Returns `{ok, id, mime, kind}`. Image 2 MiB, GIF 3 MiB, MP4 12 MiB and 20 s |
+| `GET /api/assets/{id}` | Original bytes |
+| `POST /api/stickers` | Multipart `document` (JSON), PNGs `chat`, `thumbnail`, `full`, `mask?`, the fields below, and for a remix `remixedFromStickerId` + `parentCompositionId`. Returns `{ok, id, slug}` |
+| `GET /api/stickers/{id}/composition` | `{document, revision, compositionId}` of an own sticker |
+| `POST /api/stickers/{id}/composition` | New version. 409 while it waits for review |
+| `GET /api/stickers/{id}/remix-source` | `{document, compositionId, title}`; creates nothing. **`app-parity` only.** 404 until deployed, and then remix says it can't open the sticker |
+| `PATCH /api/stickers/{id}` | JSON with the fields below. Sends the sticker back to review |
+| `POST /api/stickers/{id}/attribution-claims` | Credit claim |
+
+Fields: `title`, `description`, `visibility`, `categoryId`, `tags` (comma-separated string), `attributionMode` (`self` \| `other` \| `none`), and for `other` `blobberId` or `blobberDisplayName`, `sourceUrl`.
+
+Upload the files first, then put the returned ids into the document's `asset_id` / `mask_asset_id`. In a remix the parent's ids stay as they are; the server copies those files. Don't use `POST …/remix`: it creates a draft that can't be edited.
 
 ---
 
@@ -214,11 +229,11 @@ List item uses **`name`** (not `title`), plus `previewThumbUrls[]`, `itemCount` 
 
 There is **no** `/api/prints`. Use sheets + packs:
 
-### Sheets: `GET/POST /api/sheets`, `GET/PATCH/DELETE /api/sheets/{id}` (**numeric id**)
+### Sheets: `GET/POST /api/sheets`, `GET/POST/DELETE /api/sheets/{id}`
 
-List/detail use **`name`**, `previewUrl`, `status` (`pending` \| `ready` \| `failed`).
+List/detail use **`name`**, `previewUrl`, `status` (`pending` \| `ready` \| `failed`). `POST` on a failed one retries it. Creating with a non-public sticker answers `code: "ACK_NON_PUBLIC"` until `acknowledgeNonPublic` is `true`.
 
-### Packs: `GET/POST /api/packs`, `GET …/packs/{id}` (**numeric id**)
+### Packs: `GET/POST /api/packs`, `GET/POST/DELETE …/packs/{id}`
 
 Media: `…/media/{format}` with `format`: `png` \| `pdf`.
 
@@ -233,13 +248,14 @@ Media: `…/media/{format}` with `format`: `png` \| `pdf`.
   "id": "11",
   "displayName": "jukeboxsaints",
   "description": null,
+  "avatarGlassObjectId": null,
   "href": "/blobbers/jukeboxsaints",
   "linked": false,
   "stickers": [{ "id": "54", "title": "…", "thumbUrl": "…", "href": "…" }]
 }
 ```
 
-### `GET /api/blobbers/{id}` — **numeric id only**
+### `GET /api/blobbers/{id}`
 
 `/api/blobbers/id/{id}` is **not** an API route (HTML). Flutter app path `/blobbers/id/:id` is in-app only; API call is `/api/blobbers/{id}`.
 
@@ -273,11 +289,25 @@ Shared shape. **About** `tagline` is a **string array** live (Flutter joins to o
 
 ---
 
-## WhatsApp export (client-only — no pack API)
+## WhatsApp packs
 
-1. Resolve selected sticker ids.
-2. `GET …/media/image` (static) or `gif`/`video` (animated later).
-3. On device: encode Meta-compliant WebP pack + tray; install via WhatsApp.
+There is no pack API: a pack is a collection, and the app builds and installs it.
+
+### `GET /api/stickers/{id}/whatsapp/{part}?start=&length=` (same access as `media`)
+
+| `part` | Returns |
+|---|---|
+| `animation` | 512×512 animated WebP, at most 500 KB and 10 s. A still becomes two equal frames, for packs that mix both |
+| `sound` | Mono Opus, at most 256 KB and 10 s. 404 when the sticker has no sound |
+| `strip` | A row of 12 frames, for the trim control |
+
+`start` and `length` are seconds. Without them the clip starts at 0 and lasts up to 10 s. Errors: 400 for a length outside 0.5–10 s, 503 when too many conversions are waiting (try again).
+
+In the app:
+
+1. Take the collection's stickers. Sheets and packs inside it are left out. WhatsApp needs 3 to 30.
+2. All stills: convert `media/image` on the phone. Anything that moves: use `animation` for every sticker, and `sound` where there is one.
+3. Check every file, then send the pack to WhatsApp, where the person confirms it.
 
 ---
 

@@ -9,19 +9,20 @@ part of 'collection_model.dart';
 CollectionModel _$CollectionModelFromJson(Map<String, dynamic> json) =>
     CollectionModel(
       id: json['id'] as String,
-      title: json['title'] as String?,
+      name: json['name'] as String?,
       slug: json['slug'] as String?,
       description: json['description'] as String?,
-      itemCount: (json['itemCount'] as num?)?.toInt(),
-      coverUrl: json['coverUrl'] as String?,
+      author: json['author'] as String?,
+      username: json['username'] as String?,
+      itemCount: (json['itemCount'] as num?)?.toInt() ?? 0,
+      previewUrls:
+          (json['previewUrls'] as List<dynamic>?)
+              ?.map((e) => e as String)
+              .toList() ??
+          const [],
+      tags:
+          (json['tags'] as List<dynamic>?)?.map((e) => e as String).toList() ??
+          const [],
+      isOwner: json['isOwner'] as bool? ?? false,
+      favourited: json['favourited'] as bool? ?? false,
     );
-
-Map<String, dynamic> _$CollectionModelToJson(CollectionModel instance) =>
-    <String, dynamic>{
-      'id': instance.id,
-      'title': instance.title,
-      'slug': instance.slug,
-      'description': instance.description,
-      'itemCount': instance.itemCount,
-      'coverUrl': instance.coverUrl,
-    };

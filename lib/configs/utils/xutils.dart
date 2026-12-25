@@ -1,10 +1,7 @@
-import 'package:blob_flutter/configs/app/enums/enums.dart';
-import 'package:blob_flutter/configs/app/global/app_colors.dart';
 import 'package:blob_flutter/configs/routes/route_names.dart';
 import 'package:blob_flutter/configs/utils/app_logger.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -35,17 +32,19 @@ abstract final class XUtils {
         path.startsWith('${RouteNames.search}?');
   }
 
+  /// Web links only: many come from members. Doesn't ask `canLaunchUrl`, which
+  /// answers false on Android 11+ for anything the manifest doesn't declare.
   static Future<void> launchURL(String url) async {
     try {
       final trimmed = url.trim();
-      final Uri uri = trimmed.contains('://')
-          ? Uri.parse(trimmed)
-          : Uri.parse('https://$trimmed');
-      if (await canLaunchUrl(uri)) {
-        await launchUrl(uri, mode: LaunchMode.externalApplication);
-      } else {
-        appLog.warning('Could not launch $trimmed');
+      final uri = Uri.parse(
+        trimmed.contains('://') ? trimmed : 'https://$trimmed',
+      );
+      if (!uri.isScheme('https') && !uri.isScheme('http')) {
+        return appLog.warning('Not a web link: $uri');
       }
+      final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!opened) appLog.warning('Could not open $uri');
     } catch (e) {
       appLog.severe('Exception caught in launchURL(): $e');
     }
@@ -129,105 +128,6 @@ abstract final class XUtils {
     }
   }
 
-  static void showSnackBar(
-    BuildContext context,
-    String text, {
-    Color? bgColor,
-    IconData? icon,
-    String? svgIcon,
-    double? iconSize,
-    String? buttonText,
-    TextStyle? textStyle,
-    VoidCallback? onButtonPress,
-    Color? iconColor,
-    SnackbarType snackbarType = SnackbarType.success,
-  }) {
-    try {
-      final backgroundColor =
-          bgColor ??
-          (snackbarType == SnackbarType.success
-              ? AppColors.success
-              : AppColors.error);
-
-      final ScaffoldMessengerState? scaffoldMessenger =
-          ScaffoldMessenger.maybeOf(context);
-      if (scaffoldMessenger == null) {
-        appLog.warning('ScaffoldMessenger not available in context');
-        return;
-      }
-      final Size size = getScreenSize(context);
-      final theme = Theme.of(context);
-      scaffoldMessenger.clearSnackBars();
-      scaffoldMessenger.showSnackBar(
-        SnackBar(
-          duration: const Duration(milliseconds: 1500),
-          backgroundColor: backgroundColor,
-          content: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (icon != null) ...[
-                Icon(
-                  icon,
-                  color: iconColor ?? AppColors.accentPink,
-                  size: iconSize ?? 18,
-                ),
-                SizedBox(width: size.width * 0.015),
-              ],
-              if (svgIcon != null) ...[
-                SvgPicture.asset(
-                  svgIcon,
-                  width: iconSize ?? 18,
-                  height: iconSize ?? 18,
-                  colorFilter: iconColor != null
-                      ? ColorFilter.mode(iconColor, BlendMode.srcIn)
-                      : null,
-                ),
-                SizedBox(width: size.width * 0.015),
-              ],
-              Expanded(
-                child: Text(
-                  text,
-                  style:
-                      textStyle ??
-                      theme.textTheme.bodyMedium?.copyWith(
-                        color: AppColors.foregroundDark,
-                      ),
-                  textAlign: (icon != null && buttonText != null)
-                      ? null
-                      : TextAlign.center,
-                ),
-              ),
-              if (onButtonPress != null)
-                TextButton(
-                  style: TextButton.styleFrom(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: size.width * 0.02,
-                      vertical: size.height * 0.005,
-                    ),
-                    minimumSize: Size.zero,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  ),
-                  onPressed: onButtonPress,
-                  child: Text(
-                    buttonText ?? '',
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      decoration: TextDecoration.underline,
-                      decorationColor: AppColors.accentPink,
-                      decorationThickness: 2,
-                      color: AppColors.accentPink,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      );
-    } catch (e) {
-      appLog.severe('Failed to show snackbar: $e');
-    }
-  }
-
   static void safePop<T>(BuildContext context, {T? returnValue}) {
     if (!context.mounted) return;
     if (Navigator.maybeOf(context) != null && Navigator.canPop(context)) {
@@ -292,18 +192,20 @@ extension PushOrPopTo on BuildContext {
   }
 
   bool _stackHas(String location) {
-    final matches = GoRouter.of(
-      this,
-    ).routerDelegate.currentConfiguration.matches;
+    final matches = GoRouter.of(this)
+        .routerDelegate
+        .currentConfiguration
+        .matches;
     return matches
         .take(matches.length - 1)
         .any((match) => _isRoute(match, location));
   }
 
   bool _isCurrent(String location) {
-    final matches = GoRouter.of(
-      this,
-    ).routerDelegate.currentConfiguration.matches;
+    final matches = GoRouter.of(this)
+        .routerDelegate
+        .currentConfiguration
+        .matches;
     return matches.isNotEmpty && _isRoute(matches.last, location);
   }
 

@@ -1,215 +1,78 @@
+import 'package:blob_flutter/configs/app/extensions/context_x.dart';
 import 'package:blob_flutter/configs/remote/api/blobbers/blobbers_repo.dart';
-import 'package:blob_flutter/configs/routes/route_names.dart';
-import 'package:blob_flutter/logic/blobbers/blobbers_cubit.dart';
-import 'package:blob_flutter/presentation/widgets/auth_gate.dart';
-import 'package:blob_flutter/presentation/widgets/blob_scaffold.dart';
-import 'package:blob_flutter/presentation/widgets/blobatar.dart';
-import 'package:blob_flutter/presentation/widgets/busy_button.dart';
-import 'package:blob_flutter/presentation/widgets/section_header.dart';
+import 'package:blob_flutter/data/models/blobbers/blobber_model.dart';
+import 'package:blob_flutter/logic/common/paged_cubit.dart';
+import 'package:blob_flutter/presentation/blobbers/blobber_row.dart';
+import 'package:blob_flutter/presentation/widgets/fields.dart';
+import 'package:blob_flutter/presentation/widgets/states.dart';
+import 'package:blob_flutter/presentation/widgets/zune_scaffold.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 
+/// Everyone who makes stickers.
 class BlobbersView extends StatelessWidget {
   const BlobbersView({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => BlobbersCubit()..load(),
-      child: BlocBuilder<BlobbersCubit, BlobbersState>(
-        builder: (context, state) {
-          return BlobScaffold(
-            title: 'blobbers',
-            slivers: [
-              const SpiverSection(),
-              if (state.loading)
-                const SliverFillRemaining(
-                  child: Center(child: CircularProgressIndicator()),
-                )
-              else
-                SliverList.builder(
-                  itemCount: state.items.length,
-                  itemBuilder: (context, i) {
-                    final b = state.items[i];
-                    return ListTile(
-                      leading: Blobatar(
-                        username: b.username ?? b.slug ?? b.id,
-                        size: 44,
-                      ),
-                      title: Text(b.displayTitle),
-                      subtitle: Text(b.bio ?? ''),
-                      onTap: () => context.push(RouteNames.blobberId(b.id)),
-                    );
-                  },
-                ),
-            ],
-          );
-        },
-      ),
-    );
-  }
+  Widget build(BuildContext context) => BlocProvider(
+    create: (_) =>
+        PagedCubit<BlobberModel>((c) => BlobbersRepo.list(cursor: c))..load(),
+    child: const _Directory(),
+  );
 }
 
-class SpiverSection extends StatelessWidget {
-  const SpiverSection({super.key});
+class _Directory extends StatefulWidget {
+  const _Directory();
 
   @override
-  Widget build(BuildContext context) {
-    return const SliverToBoxAdapter(
-      child: SectionHeader(eyebrow: 'People', title: 'blobbers'),
-    );
-  }
+  State<_Directory> createState() => _DirectoryState();
 }
 
-class BlobberDetailView extends StatelessWidget {
-  const BlobberDetailView({super.key, required this.idOrSlug});
-
-  final String idOrSlug;
-
-  @override
-  Widget build(BuildContext context) {
-    return FutureBuilder(
-      future: BlobbersRepo.get(idOrSlug),
-      builder: (context, snap) {
-        final b = snap.data?.data;
-        return BlobScaffold(
-          title: b?.displayTitle.toLowerCase() ?? 'blobber',
-          showSettings: false,
-          slivers: [
-            if (!snap.hasData)
-              const SpiverLoader()
-            else if (b == null)
-              SliverFillRemaining(
-                child: Center(
-                  child: Text(snap.data?.error?.message ?? 'Missing'),
-                ),
-              )
-            else
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    children: [
-                      Blobatar(
-                        username: b.username ?? b.slug ?? b.id,
-                        size: 96,
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        b.displayTitle,
-                        style: Theme.of(context).textTheme.headlineSmall,
-                      ),
-                      if (b.bio != null) Text(b.bio!),
-                    ],
-                  ),
-                ),
-              ),
-          ],
-        );
-      },
-    );
-  }
-}
-
-class SpiverLoader extends StatelessWidget {
-  const SpiverLoader({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return const SliverFillRemaining(
-      child: Center(child: CircularProgressIndicator()),
-    );
-  }
-}
-
-class BlobberCmsView extends StatelessWidget {
-  const BlobberCmsView({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return const AuthGate(title: 'blobber cms', child: _BlobberCmsBody());
-  }
-}
-
-class _BlobberCmsBody extends StatefulWidget {
-  const _BlobberCmsBody();
-
-  @override
-  State<_BlobberCmsBody> createState() => _BlobberCmsBodyState();
-}
-
-// ponytail: TextEditingController ownership only.
-class _BlobberCmsBodyState extends State<_BlobberCmsBody> {
-  final bio = TextEditingController();
+class _DirectoryState extends State<_Directory> {
+  final _query = TextEditingController();
 
   @override
   void dispose() {
-    bio.dispose();
+    _query.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return BlobScaffold(
-      title: 'blobber cms',
-      showSettings: false,
+    final l10n = context.l10n;
+    final cubit = context.read<PagedCubit<BlobberModel>>();
+    return ZuneScaffold(
+      title: l10n.blobbers.toLowerCase(),
+      isTab: true,
+      onRefresh: cubit.load,
+      onNearEnd: cubit.loadMore,
       slivers: [
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              children: [
-                TextField(
-                  controller: bio,
-                  decoration: const InputDecoration(labelText: 'Bio'),
-                  maxLines: 4,
-                ),
-                const SizedBox(height: 16),
-                BusyButton(
-                  label: 'Save',
-                  onPressed: () => BlobbersRepo.patchMe(bio: bio.text.trim()),
-                ),
-                const SizedBox(height: 12),
-                BusyButton(
-                  label: 'Request association',
-                  onPressed: () =>
-                      context.push(RouteNames.profileBlobberAssociate),
-                ),
-              ],
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(Gap.page, 0, Gap.page, Gap.l),
+          sliver: SliverToBoxAdapter(
+            child: SearchInput(
+              controller: _query,
+              hint: l10n.findBlobber,
+              onSubmitted: () {
+                final q = _query.text.trim();
+                cubit.replace((c) => BlobbersRepo.list(q: q, cursor: c));
+              },
             ),
           ),
         ),
-      ],
-    );
-  }
-}
-
-class BlobberAssociateView extends StatelessWidget {
-  const BlobberAssociateView({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return AuthGate(
-      title: 'associate',
-      child: BlobScaffold(
-        title: 'associate',
-        showSettings: false,
-        slivers: [
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: BusyButton(
-                label: 'Submit request',
-                onPressed: () async {
-                  await BlobbersRepo.requestAssociation();
-                  if (context.mounted) context.pop();
-                },
-              ),
+        BlocBuilder<PagedCubit<BlobberModel>, PagedState<BlobberModel>>(
+          builder: (context, state) => PagedSliver.list(
+            state: state,
+            onRetry: cubit.load,
+            onMore: cubit.loadMore,
+            empty: MessageView(
+              title: l10n.noBlobbersTitle,
+              body: l10n.noBlobbersBody,
             ),
+            itemBuilder: (_, b) => BlobberRow(blobber: b),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

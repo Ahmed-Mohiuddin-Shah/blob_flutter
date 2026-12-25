@@ -1,63 +1,31 @@
-import 'package:blob_flutter/configs/remote/api/api_configs.dart';
-import 'package:blob_flutter/configs/remote/api/api_error.dart';
+import 'package:blob_flutter/configs/remote/api/api_call.dart';
 import 'package:blob_flutter/configs/remote/api/api_parse.dart';
 import 'package:blob_flutter/data/models/common/cursor_page.dart';
+import 'package:blob_flutter/data/models/common/subject_type.dart';
+import 'package:blob_flutter/data/models/library/library_item.dart';
 import 'package:dio/dio.dart';
 
 abstract final class FavouritesRepo {
-  static final _api = ApiManager.instance.apiConfigs;
-
-  static Future<({CursorPage<Map<String, dynamic>>? data, ApiError? error})>
-  list({String? cursor}) async {
-    try {
-      final res = await _api.dioAdapter.get(
-        '/api/favourites',
-        queryParameters: {'cursor': ?cursor},
-      );
-      return (data: ApiParse.cursorPage(res.data, (m) => m), error: null);
-    } on DioException catch (e) {
-      return (data: null, error: _err(e));
-    } catch (e) {
-      return (data: null, error: ApiError(message: e.toString()));
-    }
-  }
-
-  static Future<({ApiError? error})> put({
-    required String subjectType,
-    required String subjectId,
-  }) async {
-    try {
-      await _api.dioAdapter.put(
-        '/api/favourites',
-        data: {'subjectType': subjectType, 'subjectId': subjectId},
-      );
-      return (error: null);
-    } on DioException catch (e) {
-      return (error: _err(e));
-    } catch (e) {
-      return (error: ApiError(message: e.toString()));
-    }
-  }
-
-  static Future<({ApiError? error})> delete({
-    required String subjectType,
-    required String subjectId,
-  }) async {
-    try {
-      await _api.dioAdapter.delete(
-        '/api/favourites',
-        data: {'subjectType': subjectType, 'subjectId': subjectId},
-      );
-      return (error: null);
-    } on DioException catch (e) {
-      return (error: _err(e));
-    } catch (e) {
-      return (error: ApiError(message: e.toString()));
-    }
-  }
-
-  static ApiError _err(DioException e) => ApiError(
-    message: e.message ?? 'request failed',
-    statusCode: e.response?.statusCode,
+  static Future<ApiResult<CursorPage<LibraryItem>>> list({
+    String? q,
+    String? cursor,
+  }) => ApiCall.get(
+    '/api/favourites',
+    (body) => ApiParse.cursorPage(body, LibraryItem.fromJson),
+    query: {if (q != null && q.isNotEmpty) 'q': q, 'cursor': ?cursor},
   );
+
+  /// Returns the new like count when the server sends one.
+  static Future<ApiResult<({int? likes})>> set(
+    SubjectType type,
+    String id, {
+    required bool favourited,
+  }) => ApiCall.run((dio) async {
+    final res = await dio.request<dynamic>(
+      '/api/favourites',
+      data: {'subjectType': type.api, 'subjectId': id},
+      options: Options(method: favourited ? 'PUT' : 'DELETE'),
+    );
+    return (likes: ApiParse.asInt(ApiCall.asMap(res.data)['likesCount']));
+  });
 }

@@ -15,11 +15,14 @@
         <meta-data
             android:name="flutter_deeplinking_enabled"
             android:value="true" />
+        <!--
+          No taskAffinity here, and no launchMode on the sign-in receiver below:
+          either one puts the sign-in reply in a separate task, where it is lost.
+        -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTop"
-            android:taskAffinity=""
             android:theme="@style/LaunchTheme"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
             android:hardwareAccelerated="true"
@@ -44,13 +47,12 @@
           Own the OAuth custom scheme so Chrome Custom Tabs returns here,
           not to MainActivity / go_router.
           appAuthRedirectScheme is also set in build.gradle (flutter_appauth).
+          It crashes on return from sign-in without an AppCompat theme.
         -->
         <activity
             android:name="net.openid.appauth.RedirectUriReceiverActivity"
             android:exported="true"
-            android:excludeFromRecents="true"
-            android:launchMode="singleTask"
-            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:theme="@style/Theme.AppCompat.Translucent.NoTitleBar"
             tools:node="replace">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>

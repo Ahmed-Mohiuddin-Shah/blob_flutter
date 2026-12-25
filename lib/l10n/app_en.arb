@@ -1,23 +1,533 @@
 {
   "@@locale": "en",
   "appTitle": "BLOB",
-  "@appTitle": {
-    "description": "Application title shown by the OS and MaterialApp"
-  },
-  "settings": "Settings",
-  "@settings": {
-    "description": "Settings screen / button label"
-  },
   "back": "Back",
-  "@back": {
-    "description": "Back navigation button tooltip"
-  },
+  "settings": "Settings",
   "errorGeneric": "Something went wrong. Please try again.",
-  "@errorGeneric": {
-    "description": "Generic error message"
+  "errorOffline": "You're offline. Check your connection and try again.",
+  "errorTimeout": "This is taking too long. Try again.",
+  "errorSignIn": "Sign in to do this.",
+  "errorForbidden": "Your account can't do this.",
+  "errorNotFound": "It may have been removed, or the link is wrong.",
+  "errorServer": "BLOB has a problem right now. Try again in a minute.",
+  "offlineTitle": "You're offline",
+  "notFoundTitle": "Not here",
+  "errorTitle": "That didn't work",
+  "tryAgain": "Try again",
+  "signIn": "Sign in",
+  "signOut": "Sign out",
+  "signOutTitle": "Sign out?",
+  "signOutBody": "You'll need to sign in again to see your stickers and favourites.",
+  "profile": "Profile",
+  "signInTitle": "Sign in first",
+  "signInBody": "Sign in to keep favourites, build collections and upload stickers.",
+  "signInFailed": "Sign-in didn't finish. Try again.",
+  "sessionExpired": "You were signed out. Sign in again to go on.",
+  "membersOnlyTitle": "For members",
+  "membersOnlyBody": "Your account can browse and collect. Ask an admin for member access to make stickers.",
+  "inactiveTitle": "Waiting for approval",
+  "inactiveBody": "An admin has to approve your account before you can use this.",
+  "stickers": "Stickers",
+  "blobbers": "Blobbers",
+  "prints": "Prints",
+  "collections": "Collections",
+  "search": "Search",
+  "sticker": "Sticker",
+  "collection": "Collection",
+  "sheet": "Sheet",
+  "pack": "Pack",
+  "sheets": "Sheets",
+  "packs": "Packs",
+  "favourite": "Favourite",
+  "unfavourite": "Remove from favourites",
+  "moreActions": "More actions",
+  "printFailed": "Didn't print",
+  "printFailedBody": "The files could not be made. Try again.",
+  "printPending": "Being made",
+  "printPendingBody": "The PDF and PNG are on their way. You can leave this page.",
+  "typeCollection": "Collection",
+  "typeSheet": "Sticker sheet",
+  "typePack": "Sheet pack",
+  "addToCollection": "Add to collection",
+  "remix": "Remix",
+  "shareLink": "Share link",
+  "newCollection": "New collection",
+  "collectionNameHint": "Reactions for the family group",
+  "create": "Create",
+  "collectionFull": "Full",
+  "tags": "Tags",
+  "tagsHelp": "Separate with commas.",
+  "addTag": "Add a tag",
+  "findBlobber": "Find a blobber",
+  "cancel": "Cancel",
+  "uploadSticker": "Upload sticker",
+  "all": "All",
+  "noStickersTitle": "No stickers",
+  "noStickersInCategory": "Nothing in this category yet. Pick another one.",
+  "noStickersToPick": "Try another search, or pick from all stickers.",
+  "mute": "Mute",
+  "unmute": "Unmute",
+  "play": "Play",
+  "pause": "Pause",
+  "statusFailed": "Failed",
+  "statusDraft": "Draft",
+  "statusPending": "In review",
+  "statusNeedsEdit": "Needs changes",
+  "statusRejected": "Rejected",
+  "statusProcessing": "Processing",
+  "statusHidden": "Hidden",
+  "statusLive": "Live",
+  "pendingBody": "Only you can see it until a moderator approves it.",
+  "originalSource": "Original source",
+  "creditWrong": "Credit wrong or missing?",
+  "creditWrongBody": "Tell us who made it.",
+  "editDetails": "Edit details",
+  "editPicture": "Edit picture",
+  "title": "Title",
+  "whoMadeIt": "Who made it?",
+  "madeByMe": "I did",
+  "madeByOther": "Someone else",
+  "blobber": "Blobber",
+  "creditHelp": "Their name appears on the sticker page.",
+  "sourceLink": "Link to the original",
+  "category": "Category",
+  "none": "None",
+  "description": "Description",
+  "whoCanSee": "Who can see it?",
+  "publicHelp": "Everyone, in lists and search.",
+  "unlistedHelp": "Only people with the link.",
+  "privateHelp": "Only you.",
+  "public": "Public",
+  "unlisted": "Unlisted",
+  "private": "Private",
+  "savedForReview": "Sent for review",
+  "discardTitle": "Discard changes?",
+  "discardEditBody": "What you changed here will be lost.",
+  "discard": "Discard",
+  "save": "Save",
+  "editSendsToReview": "Saving sends this sticker back to review. It's hidden until a moderator approves it.",
+  "fixCredit": "Fix the credit",
+  "claimSent": "Thanks. A moderator will check it.",
+  "sendClaim": "Send",
+  "whatIsWrong": "What's wrong?",
+  "creditMissing": "No one is credited",
+  "creditMislabeled": "The wrong person is credited",
+  "proofLink": "Link to the original",
+  "proofLinkHelp": "Helps us check it. Optional.",
+  "message": "Message",
+  "yourName": "Your name",
+  "yourEmail": "Your email",
+  "yourEmailHelp": "Only used to reply about this.",
+  "searchHint": "Stickers, blobbers, prints",
+  "searchHintAgent": "Describe what you want",
+  "clear": "Clear",
+  "searchByImage": "Search by picture",
+  "modeKeywords": "Words",
+  "modeKeywordsHelp": "Matches titles, tags and names.",
+  "modeMeaning": "Meaning",
+  "modeMeaningHelp": "Finds stickers about the same thing.",
+  "modeBest": "Best match",
+  "modeBestHelp": "Words and meaning together.",
+  "modeLooks": "Looks",
+  "modeLooksHelp": "Finds stickers that look like your words.",
+  "modeAsk": "Ask",
+  "modeAskHelp": "Searches several ways for you. Slower.",
+  "howToSearch": "How to search",
+  "searchTakesTime": "This can take up to a minute.",
+  "searchStartTitle": "What are you after?",
+  "searchStartBody": "Try a mood, a phrase, or someone's name.",
+  "noResultsTitle": "Nothing found",
+  "noResultsBody": "Try fewer words, or another way to search.",
+  "searchingByImage": "Looking for similar stickers",
+  "removeImage": "Remove picture",
+  "howISearched": "How I searched",
+  "searchStickers": "Search stickers",
+  "favourites": "Favourites",
+  "mine": "Mine",
+  "noCollectionsTitle": "No collections yet",
+  "noCollectionsBody": "A collection keeps stickers together, ready to share or print.",
+  "emptyCollectionTitle": "Empty so far",
+  "emptyCollectionOwnerBody": "Open a sticker and choose Add to collection.",
+  "emptyCollectionBody": "Its owner hasn't added anything.",
+  "browseStickers": "Browse stickers",
+  "edit": "Edit",
+  "makePack": "Make a sheet pack",
+  "editCollection": "Edit collection",
+  "name": "Name",
+  "myPrints": "My prints",
+  "newSheet": "New sheet",
+  "newPack": "New pack",
+  "noSheetsTitle": "No sheets yet",
+  "noSheetsBody": "A sheet puts up to 20 stickers on one A4 page.",
+  "noPacksTitle": "No packs yet",
+  "noPacksBody": "A pack joins two or more sheets into one file.",
+  "sheetsInPack": "Sheets in this pack",
+  "stickersOnSheet": "Stickers on this sheet",
+  "openFullSize": "Open full size",
+  "close": "Close",
+  "getPdf": "Get PDF",
+  "getPng": "Get PNG",
+  "checkAgain": "Check again",
+  "arrange": "Arrange",
+  "sheetIsEmpty": "Put at least one sticker on the sheet.",
+  "nonPublicTitle": "Some stickers aren't public",
+  "nonPublicBody": "Sheets are public. Anyone will be able to see these stickers on it.",
+  "makePublicSheet": "Make the sheet",
+  "createSheet": "Create sheet",
+  "sheetPreview": "Sheet preview",
+  "encodingBody": "Making the files takes about a minute.",
+  "printsArePublic": "Everyone can see and download prints.",
+  "pickTwoSheets": "Pick at least two",
+  "createPack": "Create pack",
+  "open": "Open",
+  "about": "About",
+  "aboutBlob": "About BLOB",
+  "account": "Account",
+  "terms": "Terms",
+  "privacy": "Privacy",
+  "licences": "Open source licences",
+  "theme": "Theme",
+  "followPhone": "Same as phone",
+  "light": "Light",
+  "dark": "Dark",
+  "language": "Language",
+  "menuSide": "Menu side",
+  "menuSideHelp": "When you hold the phone sideways.",
+  "left": "Left",
+  "right": "Right",
+  "syncedFromSignIn": "Name and email come from your sign-in account.",
+  "username": "Username",
+  "usernameHelp": "Your avatar is drawn from it, so it changes too.",
+  "uploads": "Uploads",
+  "nothingHereYet": "Nothing here yet",
+  "noUploadsBody": "Stickers you upload show up here, with their review status.",
+  "noFavouritesTitle": "No favourites yet",
+  "noFavouritesBody": "Tap the heart on a sticker, collection or print to keep it here.",
+  "noBlobbersTitle": "No blobbers found",
+  "noBlobbersBody": "Try another name.",
+  "myBlobber": "My blobber page",
+  "sendForReview": "Send for review",
+  "sendAgain": "Send again",
+  "blobberLocked": "You can edit again once a moderator has looked at it.",
+  "blobberIntro": "The public page people see when they tap your name. Changes go live after review.",
+  "seePublicPage": "See public page",
+  "linkBlobber": "Link a blobber",
+  "linkBlobberBody": "Were you credited under another name? Ask to link that blobber to your account. Its stickers move to your page once an admin agrees.",
+  "linkBlobberHint": "How can we tell it's you?",
+  "linkRequestSent": "Request sent. An admin will look at it.",
+  "sendRequest": "Send request",
+  "picture": "Picture",
+  "banner": "Banner",
+  "choosePicture": "Choose picture",
+  "replacePicture": "Replace",
+  "showOnPage": "Show on the page",
+  "links": "Links",
+  "addLink": "Add link",
+  "editLink": "Edit link",
+  "linkWebsite": "Website",
+  "linkShop": "Shop",
+  "linkOther": "Other",
+  "address": "Address",
+  "linkText": "Link text",
+  "linkTextHelp": "Your handle, for example. Empty shows the address.",
+  "done": "Done",
+  "whatsappPack": "WhatsApp pack",
+  "whatsappAdded": "The pack is in WhatsApp",
+  "whatsappMissing": "WhatsApp isn't installed on this phone.",
+  "whatsappFailed": "WhatsApp didn't take the pack. Update WhatsApp and try again.",
+  "sendPackAgain": "Send to WhatsApp again",
+  "waitingForWhatsapp": "Waiting for WhatsApp",
+  "continueLabel": "Continue",
+  "update": "Update",
+  "updateSuggested": "A newer version of BLOB is out.",
+  "updateNeeded": "Update BLOB",
+  "updateNeededBody": "This version no longer works. Get the new one to go on.",
+  "itemCount": "{n, plural, =0{Empty} one{1 item} other{{n} items}}",
+  "@itemCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
   },
-  "couldNotOpenLink": "Could not open link",
-  "@couldNotOpenLink": {
-    "description": "Shown when url_launcher fails"
-  }
+  "sheetCount": "{n, plural, one{1 sheet} other{{n} sheets}}",
+  "@sheetCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "stickerCount": "{n, plural, one{1 sticker} other{{n} stickers}}",
+  "@stickerCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "fileTooBig": "That file is over {n} MB. Pick a smaller one.",
+  "@fileTooBig": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "pickLimit": "{n} is the most you can pick.",
+  "@pickLimit": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "pickForSheet": "Pick up to {n} stickers for one A4 page.",
+  "@pickForSheet": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "arrangeCount": "{n, plural, one{Arrange 1 sticker} other{Arrange {n} stickers}}",
+  "@arrangeCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "continueCount": "{n, plural, other{Continue with {n} sheets}}",
+  "@continueCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "pickMore": "{n, plural, one{Pick 1 more} other{Pick {n} more}}",
+  "@pickMore": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "addToWhatsapp": "{n, plural, other{Add {n} to WhatsApp}}",
+  "@addToWhatsapp": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "preparingStickers": "Preparing {done} of {total}",
+  "@preparingStickers": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "removeNamed": "Remove {name}",
+  "@removeNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "useNewBlobber": "Add “{name}” as a new blobber",
+  "@useNewBlobber": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "moreInCategory": "More in {name}",
+  "@moreInCategory": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "byAuthor": "by {name}",
+  "@byAuthor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "version": "Version {name}",
+  "@version": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "next": "Next",
+  "newSticker": "New sticker",
+  "madeByUnknown": "I don't know",
+  "uploadedForReview": "Uploaded. A moderator will look at it.",
+  "noDesignTitle": "Can't open this one",
+  "noRemixBody": "This sticker has no design that can be remixed.",
+  "noDesignBody": "The original design of this sticker isn't stored, so its picture can't be changed.",
+  "pickMediaTitle": "Start with a picture, GIF or video",
+  "pickMediaBody": "It stays on your phone until you send it. GIFs up to 3 MB. MP4 videos up to 12 MB and 20 seconds.",
+  "chooseMedia": "Choose from phone",
+  "takePhoto": "Take a photo",
+  "mediaUnsupported": "This file can't be used. Try a PNG, JPEG, WebP, GIF or MP4.",
+  "unsentTitle": "Not sent yet",
+  "discardDraftTitle": "Discard this sticker?",
+  "discardDraftBody": "It was never sent, so it can't be brought back.",
+  "stickerPreview": "Your sticker",
+  "saving": "Saving",
+  "uploadingFile": "Uploading {n} of {total}",
+  "@uploadingFile": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "remixOf": "Remix of {name}",
+  "@remixOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineBody": "Check your connection and try again.",
+  "remixedFrom": "Remixed from",
+  "stillNeeded": "Still needed: {fields}",
+  "@stillNeeded": {
+    "placeholders": {
+      "fields": {
+        "type": "String"
+      }
+    }
+  },
+  "listComma": ", ",
+  "send": "Send",
+  "likesCount": "{n, plural, one{1 like} other{{n} likes}}",
+  "@likesCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "favouriteNamed": "Favourite {name}",
+  "@favouriteNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "removedNamed": "Removed {name}",
+  "@removedNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "undo": "Undo",
+  "titleUpload": "Upload",
+  "titleCredit": "Credit",
+  "titleName": "Name it",
+  "titleDetails": "Details",
+  "titleLink": "Link",
+  "categoryLabel": "{slug, select, memes{Memes} reactions{Reactions} animals{Animals} people{People} gaming{Gaming} anime{Anime} movies{Movies} internet{Internet} miscellaneous{Miscellaneous} other{}}",
+  "@categoryLabel": {
+    "placeholders": {
+      "slug": {
+        "type": "String"
+      }
+    }
+  },
+  "collectionsArePacksTitle": "Your collections are WhatsApp sticker packs too",
+  "collectionsArePacksBody": "Put 3 or more stickers in one, then tap its chat icon to add it to WhatsApp.",
+  "noPackCollectionsTitle": "Start with a collection",
+  "noPackCollectionsBody": "Collect at least 3 stickers you like. Then send them to WhatsApp as a pack.",
+  "inWhatsapp": "In WhatsApp",
+  "earlierPacks": "Earlier packs",
+  "updateInWhatsapp": "Update in WhatsApp",
+  "addToWhatsappPack": "Add to a WhatsApp pack",
+  "addToWhatsappPackBody": "Pick the collection your pack is made from.",
+  "packNeedsMoreTitle": "{n, plural, one{1 more sticker needed} other{{n} more stickers needed}}",
+  "@packNeedsMoreTitle": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "packNeedsMoreOwnerBody": "A WhatsApp pack needs at least 3 stickers. Add more to this collection, then come back.",
+  "packNeedsMoreBody": "A WhatsApp pack needs at least 3 stickers. Make your own collection with the ones you like.",
+  "printsLeftOut": "{n, plural, one{1 print is left out. Packs only hold stickers.} other{{n} prints are left out. Packs only hold stickers.}}",
+  "@printsLeftOut": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "packHoldsThirty": "A pack holds 30 stickers. Tap to choose which ones.",
+  "trimNamed": "Trim {name}",
+  "@trimNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "trimTitle": "Choose the part",
+  "trimBody": "A WhatsApp sticker can be up to 10 seconds long. Shorter clips look smoother.",
+  "soundInPack": "Sound in the pack",
+  "useThisPart": "Use this part",
+  "clipSeconds": "{s} s",
+  "@clipSeconds": {
+    "placeholders": {
+      "s": {
+        "type": "String"
+      }
+    }
+  },
+  "clipRange": "{from} to {to} s",
+  "@clipRange": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "packSounds": "Only send sounds you have the rights to. Older versions of WhatsApp show the stickers without sound.",
+  "stickersFailed": "{n, plural, one{1 sticker couldn't be prepared. Try again, or tap it to leave it out.} other{{n} stickers couldn't be prepared. Try again, or tap them to leave them out.}}",
+  "@stickersFailed": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "stickerFailed": "Couldn't be prepared",
+  "packKeepsOpen": "Keep this page open. Clips take a few seconds each.",
+  "createAccount": "Create account"
 }

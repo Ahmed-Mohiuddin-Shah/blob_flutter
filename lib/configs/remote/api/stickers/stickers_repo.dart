@@ -1,180 +1,100 @@
-import 'package:blob_flutter/configs/remote/api/api_configs.dart';
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
+import 'package:blob_flutter/configs/remote/api/api_call.dart';
 import 'package:blob_flutter/configs/remote/api/api_error.dart';
 import 'package:blob_flutter/configs/remote/api/api_parse.dart';
+import 'package:blob_flutter/data/models/categories/category_model.dart';
 import 'package:blob_flutter/data/models/common/cursor_page.dart';
+import 'package:blob_flutter/data/models/stickers/sticker_details_form.dart';
 import 'package:blob_flutter/data/models/stickers/sticker_model.dart';
-import 'package:dio/dio.dart';
 
 abstract final class StickersRepo {
-  static final _public = ApiManagerPublic.instance.apiConfigs;
-  static final _auth = ApiManager.instance.apiConfigs;
-
-  static StickerModel _withAbsoluteUrls(StickerModel s) => StickerModel(
-        id: s.id,
-        title: s.title,
-        slug: s.slug,
-        description: s.description,
-        status: s.status,
-        chatUrl: ApiParse.absoluteUrl(s.chatUrl),
-        thumbnailUrl: ApiParse.absoluteUrl(s.thumbnailUrl),
-        imageUrl: ApiParse.absoluteUrl(s.imageUrl),
-        username: s.username,
-      );
-
-  static Future<({CursorPage<StickerModel>? data, ApiError? error})> list({
+  static Future<ApiResult<CursorPage<StickerModel>>> list({
     String? q,
+    String? category,
     String? cursor,
     bool mine = false,
     String? status,
-  }) async {
-    try {
-      final api = mine ? _auth : _public;
-      final res = await api.dioAdapter.get(
-        '/api/stickers',
-        queryParameters: {
-          if (q != null && q.isNotEmpty) 'q': q,
-          'cursor': ?cursor,
-          if (mine) 'mine': '1',
-          'status': ?status,
-        },
-      );
-      final page = ApiParse.cursorPage(res.data, StickerModel.fromJson);
-      return (
-        data: CursorPage(
-          items: page.items.map(_withAbsoluteUrls).toList(),
-          nextCursor: page.nextCursor,
-        ),
-        error: null,
-      );
-    } on DioException catch (e) {
-      return (data: null, error: _err(e));
-    } catch (e) {
-      return (data: null, error: ApiError(message: e.toString()));
+  }) => ApiCall.get(
+    '/api/stickers',
+    (body) => ApiParse.cursorPage(body, StickerModel.fromJson),
+    query: {
+      if (q != null && q.isNotEmpty) 'q': q,
+      'category': ?category,
+      'cursor': ?cursor,
+      if (mine) 'mine': '1',
+      'status': ?status,
+    },
+  );
+
+  static Future<ApiResult<StickerModel>> get(String idOrSlug) async {
+    final direct = await _get(idOrSlug);
+    // Servers without slug lookup answer 500 for a slug: find the id by search.
+    if (direct.error?.statusCode != 500 || ApiParse.isNumericId(idOrSlug)) {
+      return direct;
     }
+    final found = await list(q: idOrSlug.replaceAll('-', ' '));
+    if (found.error != null) return (data: null, error: found.error);
+    for (final s in found.data!.items) {
+      if (s.slug == idOrSlug) return _get(s.id);
+    }
+    return (data: null, error: const ApiError(kind: ApiErrorKind.notFound));
   }
 
-  /// Live API only accepts numeric ids (`BigInt`). Slug → resolve via list `q`.
-  static Future<({StickerModel? data, ApiError? error})> getByIdOrSlug(
-    String idOrSlug,
-  ) async {
-    final key = idOrSlug.trim();
-    if (key.isEmpty) {
-      return (data: null, error: ApiError(message: 'Missing sticker id'));
-    }
+  static Future<ApiResult<StickerModel>> _get(String key) => ApiCall.get(
+    '/api/stickers/$key',
+    (body) => StickerModel.fromJson(ApiCall.asMap(body)),
+  );
 
-    if (ApiParse.isNumericId(key)) {
-      return _getById(key);
-    }
+  static Future<ApiResult<List<CategoryModel>>> categories() => ApiCall.get(
+    '/api/categories',
+    (body) => ApiParse.cursorPage(body, CategoryModel.fromJson).items,
+  );
 
-    // Slug detail 500s server-side — find id from list search.
-    final listed = await list(q: key);
-    final items = listed.data?.items ?? const <StickerModel>[];
-    StickerModel? match;
-    for (final s in items) {
-      if (s.slug == key || s.id == key) {
-        match = s;
-        break;
-      }
-    }
-    match ??= items.isNotEmpty ? items.first : null;
-    if (match == null) {
-      return (
-        data: null,
-        error: listed.error ?? ApiError(message: 'Sticker not found'),
-      );
-    }
-    return _getById(match.id);
-  }
+  static Future<ApiResult<List<String>>> tags(String q) => ApiCall.get(
+    '/api/tags',
+    (body) => ApiParse.cursorPage(body, (m) => '${m['name']}').items,
+    query: {'q': q},
+  );
 
-  static Future<({StickerModel? data, ApiError? error})> _getById(
-    String id,
-  ) async {
-    try {
-      final res = await _public.dioAdapter.get('/api/stickers/$id');
-      final map = Map<String, dynamic>.from(res.data as Map);
-      return (data: _withAbsoluteUrls(StickerModel.fromJson(map)), error: null);
-    } on DioException catch (e) {
-      return (data: null, error: _err(e));
-    } catch (e) {
-      return (data: null, error: ApiError(message: e.toString()));
-    }
-  }
+  /// An approved sticker goes back to review after this.
+  static Future<ApiResult<void>> update(String id, StickerDetailsForm form) =>
+      ApiCall.run((dio) async {
+        await dio.patch<dynamic>('/api/stickers/$id', data: form.toFields());
+      });
 
-  static Future<({CursorPage<StickerModel>? data, ApiError? error})> similar(
-    String id,
-  ) async {
-    try {
-      final res = await _public.dioAdapter.get('/api/stickers/$id/similar');
-      final page = ApiParse.cursorPage(res.data, StickerModel.fromJson);
-      return (
-        data: CursorPage(
-          items: page.items.map(_withAbsoluteUrls).toList(),
-          nextCursor: page.nextCursor,
-        ),
-        error: null,
-      );
-    } on DioException catch (e) {
-      // Anonymous guests get 403 — soft-fail to empty.
-      if (e.response?.statusCode == 403) {
-        return (
-          data: const CursorPage<StickerModel>(items: []),
-          error: null,
-        );
-      }
-      return (data: null, error: _err(e));
-    } catch (e) {
-      return (data: null, error: ApiError(message: e.toString()));
-    }
-  }
-
-  static Future<({StickerModel? data, ApiError? error})> patchMetadata(
+  static Future<ApiResult<void>> claim(
     String id, {
-    String? title,
-    String? description,
-  }) async {
-    try {
-      final res = await _auth.dioAdapter.patch(
-        '/api/stickers/$id',
-        data: {
-          'title': ?title,
-          'description': ?description,
-        },
-      );
-      final body = res.data;
-      if (body is Map && body['ok'] == true) {
-        return await _getById(id);
-      }
-      return (
-        data: _withAbsoluteUrls(
-          StickerModel.fromJson(Map<String, dynamic>.from(body as Map)),
-        ),
-        error: null,
-      );
-    } on DioException catch (e) {
-      return (data: null, error: _err(e));
-    } catch (e) {
-      return (data: null, error: ApiError(message: e.toString()));
-    }
-  }
-
-  static Future<({ApiError? error})> createAttributionClaim(String id) async {
-    try {
-      await _auth.dioAdapter.post('/api/stickers/$id/attribution-claims');
-      return (error: null);
-    } on DioException catch (e) {
-      return (error: _err(e));
-    } catch (e) {
-      return (error: ApiError(message: e.toString()));
-    }
-  }
-
-  static ApiError _err(DioException e) {
-    final data = e.response?.data;
-    String? apiMsg;
-    if (data is Map && data['error'] != null) apiMsg = '${data['error']}';
-    return ApiError(
-      message: apiMsg ?? e.message ?? 'request failed',
-      statusCode: e.response?.statusCode,
+    required String reason,
+    required String contactName,
+    required String contactEmail,
+    String? blobberId,
+    String? blobberName,
+    String? sourceUrl,
+    String? message,
+  }) => ApiCall.run((dio) async {
+    await dio.post<dynamic>(
+      '/api/stickers/$id/attribution-claims',
+      data: {
+        'reason': reason,
+        'contactName': contactName,
+        'contactEmail': contactEmail,
+        'proposedBlobberId': ?blobberId,
+        if (blobberId == null) 'proposedBlobberDisplayName': ?blobberName,
+        'proposedSourceUrl': ?sourceUrl,
+        'message': ?message,
+      },
     );
-  }
+  });
+
+  /// The bytes of a picture or clip.
+  static Future<ApiResult<Uint8List>> file(String url) =>
+      ApiCall.run((dio) async {
+        final res = await dio.get<List<int>>(
+          url,
+          options: Options(responseType: ResponseType.bytes),
+        );
+        return Uint8List.fromList(res.data!);
+      });
 }

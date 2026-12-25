@@ -32,6 +32,7 @@ import static moe.star39.whatsapp_stickers_exporter.StickerContentProvider.PUBLI
 import static moe.star39.whatsapp_stickers_exporter.StickerContentProvider.PUBLISHER_WEBSITE;
 import static moe.star39.whatsapp_stickers_exporter.StickerContentProvider.STICKER_FILE_EMOJI_IN_QUERY;
 import static moe.star39.whatsapp_stickers_exporter.StickerContentProvider.STICKER_FILE_NAME_IN_QUERY;
+import static moe.star39.whatsapp_stickers_exporter.StickerContentProvider.STICKER_SOUND_FILE_NAME_IN_QUERY;
 import static moe.star39.whatsapp_stickers_exporter.StickerContentProvider.STICKER_PACK_ICON_IN_QUERY;
 import static moe.star39.whatsapp_stickers_exporter.StickerContentProvider.STICKER_PACK_IDENTIFIER_IN_QUERY;
 import static moe.star39.whatsapp_stickers_exporter.StickerContentProvider.STICKER_PACK_NAME_IN_QUERY;
@@ -117,7 +118,7 @@ class StickerPackLoader {
     private static List<Sticker> fetchFromContentProviderForStickers(String identifier, Context context) {
         Uri uri = getStickerListUri(context, identifier);
         ContentResolver contentResolver = context.getContentResolver();
-        final String[] projection = {STICKER_FILE_NAME_IN_QUERY, STICKER_FILE_EMOJI_IN_QUERY};
+        final String[] projection = {STICKER_FILE_NAME_IN_QUERY, STICKER_FILE_EMOJI_IN_QUERY, STICKER_SOUND_FILE_NAME_IN_QUERY};
         final Cursor cursor = contentResolver.query(uri, projection, null, null, null);
         List<Sticker> stickers = new ArrayList<>();
         if (cursor != null && cursor.getCount() > 0) {
@@ -129,7 +130,7 @@ class StickerPackLoader {
                 if (!TextUtils.isEmpty(emojisConcatenated)) {
                     emojis = Arrays.asList(emojisConcatenated.split(","));
                 }
-                stickers.add(new Sticker(name, emojis));
+                stickers.add(new Sticker(name, cursor.getString(cursor.getColumnIndexOrThrow(STICKER_SOUND_FILE_NAME_IN_QUERY)), emojis));
             } while (cursor.moveToNext());
         }
         if (cursor != null) {
@@ -170,7 +171,8 @@ class StickerPackLoader {
 
     static byte[] fetchStickerAsset(@NonNull final String identifier, @NonNull final String name, Context context) throws IOException {
 
-        InputStream inputStream = fetchFile(context.getAssets(), name).createInputStream();
+        final AssetFileDescriptor descriptor = fetchFile(context.getAssets(), name);
+        InputStream inputStream = descriptor == null ? null : descriptor.createInputStream();
         final ByteArrayOutputStream buffer = new ByteArrayOutputStream();
         if (inputStream == null) {
             String stickerFileName = name.replace("_SSP_",File.separator);
@@ -183,6 +185,7 @@ class StickerPackLoader {
         while ((read = inputStream.read(data, 0, data.length)) != -1) {
             buffer.write(data, 0, read);
         }
+        inputStream.close();
         return buffer.toByteArray();
 
     }

@@ -1,17 +1,23 @@
-# blob_flutter
+# BLOB for Android and iOS
 
-A new Flutter project.
+The member app for BLOB: browse, make, remix, collect and print stickers, and send them to WhatsApp. Admin tools stay on the website.
 
-## Getting Started
+## Run
 
-This project is a starting point for a Flutter application.
+1. Fill `.env` (`DEV_…` and `PROD_…` keys, see `docs/flutter/architecture.md`).
+2. Until `blob_editor` 0.2.0 is on pub.dev, create `pubspec_overrides.yaml` as described there under *Editor*.
+3. `flutter pub get`
+4. `flutter run --flavor dev`
 
-A few resources to get you started if this is your first Flutter project:
+After changing models, assets or tables: `dart run build_runner build --delete-conflicting-outputs`. After changing `lib/l10n/*.arb`: `flutter gen-l10n`.
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+## Check
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+`flutter analyze` and `flutter test`.
+
+## Read more
+
+- `PRODUCT.md`, `DESIGN.md`: who it is for and how it looks
+- `docs/flutter/requirements.md`: what it does
+- `docs/flutter/architecture.md`: how it is built
+- `docs/flutter/api-contract.md`: the HTTP API

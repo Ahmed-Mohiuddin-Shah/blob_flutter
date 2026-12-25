@@ -1,5 +1,5 @@
 import 'package:blob_flutter/configs/app/extensions/x_safe_cubit_mixin.dart';
-import 'package:blob_flutter/configs/remote/api/favourites/favourites_repo.dart';
+import 'package:blob_flutter/configs/remote/api/api_error.dart';
 import 'package:blob_flutter/configs/remote/api/stickers/stickers_repo.dart';
 import 'package:blob_flutter/data/models/stickers/sticker_model.dart';
 import 'package:equatable/equatable.dart';
@@ -8,72 +8,60 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 class StickerDetailState extends Equatable {
   const StickerDetailState({
     this.sticker,
-    this.similar = const [],
-    this.loading = false,
-    this.busy = false,
+    this.related = const [],
+    this.loading = true,
     this.error,
   });
 
   final StickerModel? sticker;
-  final List<StickerModel> similar;
+  final List<StickerModel> related;
   final bool loading;
-  final bool busy;
-  final String? error;
-
-  StickerDetailState copyWith({
-    StickerModel? sticker,
-    List<StickerModel>? similar,
-    bool? loading,
-    bool? busy,
-    String? error,
-  }) => StickerDetailState(
-    sticker: sticker ?? this.sticker,
-    similar: similar ?? this.similar,
-    loading: loading ?? this.loading,
-    busy: busy ?? this.busy,
-    error: error,
-  );
+  final ApiError? error;
 
   @override
-  List<Object?> get props => [sticker, similar, loading, busy, error];
+  List<Object?> get props => [sticker, related, loading, error];
 }
 
 class StickerDetailCubit extends Cubit<StickerDetailState> with XSafeEmitMixin {
-  StickerDetailCubit(this.idOrSlug) : super(const StickerDetailState());
+  /// [preview] is the card that was tapped; it shows while the rest loads.
+  StickerDetailCubit(this.idOrSlug, {StickerModel? preview})
+    : super(StickerDetailState(sticker: preview));
 
   final String idOrSlug;
 
   Future<void> load() async {
-    xSafeEmit(state.copyWith(loading: true, error: null));
-    final result = await StickersRepo.getByIdOrSlug(idOrSlug);
-    List<StickerModel> similar = const [];
-    if (result.data != null) {
-      final sim = await StickersRepo.similar(result.data!.id);
-      similar = sim.data?.items ?? const [];
-    }
     xSafeEmit(
-      state.copyWith(
+      StickerDetailState(sticker: state.sticker, related: state.related),
+    );
+    // The card's id saves a slug lookup.
+    final r = await StickersRepo.get(state.sticker?.id ?? idOrSlug);
+    final sticker = r.data;
+    xSafeEmit(
+      StickerDetailState(
+        sticker: sticker ?? state.sticker,
+        related: state.related,
         loading: false,
-        sticker: result.data,
-        similar: similar,
-        error: result.error?.message,
+        error: r.error,
       ),
     );
-  }
-
-  Future<void> toggleFavourite() async {
-    final s = state.sticker;
-    if (s == null) return;
-    xSafeEmit(state.copyWith(busy: true));
-    await FavouritesRepo.put(subjectType: 'sticker', subjectId: s.id);
-    xSafeEmit(state.copyWith(busy: false));
-  }
-
-  Future<void> claim() async {
-    final s = state.sticker;
-    if (s == null) return;
-    xSafeEmit(state.copyWith(busy: true, error: null));
-    final r = await StickersRepo.createAttributionClaim(s.id);
-    xSafeEmit(state.copyWith(busy: false, error: r.error?.message));
+    if (sticker?.processingStatus == Processing.processing) {
+      // Encoding takes seconds to minutes. Closing the page ends this.
+      Future<void>.delayed(const Duration(seconds: 5), () {
+        if (!isClosed) load();
+      });
+    }
+    if (sticker?.categorySlug == null || state.related.isNotEmpty) return;
+    // `/similar` is for admins; the same category is the closest public list.
+    final related = await StickersRepo.list(category: sticker!.categorySlug);
+    xSafeEmit(
+      StickerDetailState(
+        sticker: sticker,
+        loading: false,
+        related: [
+          for (final s in related.data?.items ?? const <StickerModel>[])
+            if (s.id != sticker.id) s,
+        ].take(9).toList(),
+      ),
+    );
   }
 }

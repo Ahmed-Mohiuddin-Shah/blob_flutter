@@ -1,3 +1,4 @@
+import 'package:blob_flutter/configs/remote/api/api_call.dart';
 import 'package:blob_flutter/configs/remote/api/api_configs.dart';
 import 'package:blob_flutter/configs/remote/api/api_error.dart';
 import 'package:blob_flutter/configs/remote/api/api_parse.dart';
@@ -6,124 +7,88 @@ import 'package:blob_flutter/data/models/prints/print_models.dart';
 import 'package:dio/dio.dart';
 
 abstract final class PrintsRepo {
-  static final _public = ApiManagerPublic.instance.apiConfigs;
-  static final _auth = ApiManager.instance.apiConfigs;
+  /// Sheets and packs are encoded before the server answers.
+  static final _encode = Options(receiveTimeout: ApiManager.longTimeout);
 
-  static Future<({CursorPage<SheetModel>? data, ApiError? error})> listSheets({
+  static Future<ApiResult<CursorPage<PrintModel>>> list(
+    PrintKind kind, {
+    String? q,
     String? cursor,
-  }) async {
-    try {
-      final res = await _public.dioAdapter.get(
-        '/api/sheets',
-        queryParameters: {'cursor': ?cursor},
-      );
-      return (
-        data: ApiParse.cursorPage(res.data, SheetModel.fromJson),
-        error: null,
-      );
-    } on DioException catch (e) {
-      return (data: null, error: _err(e));
-    } catch (e) {
-      return (data: null, error: ApiError(message: e.toString()));
-    }
-  }
-
-  static Future<({CursorPage<PackModel>? data, ApiError? error})> listPacks({
-    String? cursor,
-  }) async {
-    try {
-      final res = await _public.dioAdapter.get(
-        '/api/packs',
-        queryParameters: {'cursor': ?cursor},
-      );
-      return (
-        data: ApiParse.cursorPage(res.data, PackModel.fromJson),
-        error: null,
-      );
-    } on DioException catch (e) {
-      return (data: null, error: _err(e));
-    } catch (e) {
-      return (data: null, error: ApiError(message: e.toString()));
-    }
-  }
-
-  static Future<({SheetModel? data, ApiError? error})> getSheet(
-    String id,
-  ) async {
-    try {
-      final res = await _public.dioAdapter.get('/api/sheets/$id');
-      return (
-        data: SheetModel.fromJson(Map<String, dynamic>.from(res.data as Map)),
-        error: null,
-      );
-    } on DioException catch (e) {
-      return (data: null, error: _err(e));
-    } catch (e) {
-      return (data: null, error: ApiError(message: e.toString()));
-    }
-  }
-
-  static Future<({PackModel? data, ApiError? error})> getPack(String id) async {
-    try {
-      final res = await _public.dioAdapter.get('/api/packs/$id');
-      return (
-        data: PackModel.fromJson(Map<String, dynamic>.from(res.data as Map)),
-        error: null,
-      );
-    } on DioException catch (e) {
-      return (data: null, error: _err(e));
-    } catch (e) {
-      return (data: null, error: ApiError(message: e.toString()));
-    }
-  }
-
-  static Future<({SheetModel? data, ApiError? error})> createSheet({
-    required String title,
-  }) async {
-    try {
-      final res = await _auth.dioAdapter.post(
-        '/api/sheets',
-        data: {'title': title},
-      );
-      return (
-        data: SheetModel.fromJson(Map<String, dynamic>.from(res.data as Map)),
-        error: null,
-      );
-    } on DioException catch (e) {
-      return (data: null, error: _err(e));
-    } catch (e) {
-      return (data: null, error: ApiError(message: e.toString()));
-    }
-  }
-
-  static Future<({PackModel? data, ApiError? error})> createPack({
-    required String title,
-  }) async {
-    try {
-      final res = await _auth.dioAdapter.post(
-        '/api/packs',
-        data: {'title': title},
-      );
-      return (
-        data: PackModel.fromJson(Map<String, dynamic>.from(res.data as Map)),
-        error: null,
-      );
-    } on DioException catch (e) {
-      return (data: null, error: _err(e));
-    } catch (e) {
-      return (data: null, error: ApiError(message: e.toString()));
-    }
-  }
-
-  static String mediaUrl(String kind, String id, {required bool sheet}) {
-    final base = sheet
-        ? '/api/sheets/$id/media/$kind'
-        : '/api/packs/$id/media/$kind';
-    return ApiParse.absoluteUrl(base)!;
-  }
-
-  static ApiError _err(DioException e) => ApiError(
-    message: e.message ?? 'request failed',
-    statusCode: e.response?.statusCode,
+    bool mine = false,
+  }) => ApiCall.get(
+    '/api/${kind.path}',
+    (body) =>
+        ApiParse.cursorPage(body, (json) => PrintModel.fromJson(kind, json)),
+    query: {
+      if (q != null && q.isNotEmpty) 'q': q,
+      'cursor': ?cursor,
+      if (mine) 'mine': '1',
+    },
   );
+
+  static Future<ApiResult<PrintModel>> get(
+    PrintKind kind,
+    String idOrSlug,
+  ) async {
+    final direct = await _get(kind, idOrSlug);
+    // Servers without slug lookup answer 400 for a slug: find the id by name.
+    if (direct.error?.statusCode != 400 || ApiParse.isNumericId(idOrSlug)) {
+      return direct;
+    }
+    final words = idOrSlug.replaceAll('-', ' ');
+    for (final mine in [false, true]) {
+      final found = await list(kind, q: words, mine: mine);
+      for (final p in found.data?.items ?? const <PrintModel>[]) {
+        if (p.slug == idOrSlug) return _get(kind, p.id);
+      }
+    }
+    return (data: null, error: const ApiError(kind: ApiErrorKind.notFound));
+  }
+
+  static Future<ApiResult<PrintModel>> _get(PrintKind kind, String key) =>
+      ApiCall.get(
+        '/api/${kind.path}/$key',
+        (body) => PrintModel.fromJson(kind, ApiCall.asMap(body)),
+      );
+
+  static Future<ApiResult<PrintModel>> createSheet({
+    required String name,
+    required String description,
+    required Map<String, dynamic> document,
+    required List<String> stickerIds,
+    required bool acknowledgeNonPublic,
+  }) => _create(PrintKind.sheet, {
+    'name': name,
+    'description': description,
+    'document': document,
+    'stickerIds': stickerIds,
+    'acknowledgeNonPublic': acknowledgeNonPublic,
+  });
+
+  static Future<ApiResult<PrintModel>> createPack({
+    required String name,
+    required String description,
+    required List<String> sheetIds,
+  }) => _create(PrintKind.pack, {
+    'name': name,
+    'description': description,
+    'sheetIds': sheetIds,
+  });
+
+  static Future<ApiResult<PrintModel>> _create(
+    PrintKind kind,
+    Map<String, dynamic> data,
+  ) => ApiCall.run((dio) async {
+    final res = await dio.post<dynamic>(
+      '/api/${kind.path}',
+      data: data,
+      options: _encode,
+    );
+    return PrintModel.fromJson(kind, ApiCall.asMap(res.data));
+  });
+
+  static Future<ApiResult<void>> retry(PrintKind kind, String id) =>
+      ApiCall.run((dio) async {
+        await dio.post<dynamic>('/api/${kind.path}/$id', options: _encode);
+      });
 }

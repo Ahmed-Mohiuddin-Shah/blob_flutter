@@ -22,6 +22,22 @@ abstract final class ApiParse {
     return null;
   }
 
+  static int? asInt(dynamic value) =>
+      value is num ? value.toInt() : int.tryParse('$value');
+
+  /// Last segment of an in-app href: `/stickers/party-cat` → `party-cat`.
+  static String? slugFromHref(dynamic href) {
+    if (href is! String || href.isEmpty) return null;
+    final segments = Uri.parse(href).pathSegments;
+    return segments.isEmpty ? null : segments.last;
+  }
+
+  static List<Map<String, dynamic>> maps(dynamic value) => [
+    if (value is List)
+      for (final item in value)
+        if (item is Map) Map<String, dynamic>.from(item),
+  ];
+
   static String? absoluteUrl(String? pathOrUrl) {
     if (pathOrUrl == null || pathOrUrl.isEmpty) return null;
     if (pathOrUrl.startsWith('http://') || pathOrUrl.startsWith('https://')) {
@@ -47,14 +63,7 @@ abstract final class ApiParse {
         ? Map<String, dynamic>.from(data)
         : <String, dynamic>{};
     final raw = map['items'] ?? map['hits'] ?? map['data'] ?? const [];
-    final list = <T>[];
-    if (raw is List) {
-      for (final item in raw) {
-        if (item is Map) {
-          list.add(fromJson(Map<String, dynamic>.from(item)));
-        }
-      }
-    }
-    return CursorPage(items: list, nextCursor: map['nextCursor'] as String?);
+    final list = [for (final item in maps(raw)) fromJson(item)];
+    return CursorPage(items: list, nextCursor: pickString(map, ['nextCursor']));
   }
 }

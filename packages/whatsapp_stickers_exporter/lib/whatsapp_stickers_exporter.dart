@@ -12,6 +12,11 @@ class WhatsappStickersExporter {
   static Future<void> launchWhatsApp() =>
       _channel.invokeMethod<void>('launchWhatsApp');
 
+  /// Paths of the files WhatsApp may still ask for (Android only).
+  static Future<Set<String>> filesInUse() async =>
+      (await _channel.invokeListMethod<String>('filesInUse') ?? const [])
+          .toSet();
+
   /// Add a sticker pack to WhatsApp.
   Future<void> addStickerPack(
     String identifier,
@@ -22,7 +27,7 @@ class WhatsappStickersExporter {
     String? privacyPolicyWebsite,
     String? licenseAgreementWebsite,
     bool? animatedStickerPack,
-    List<List<String>> stickers,
+    List<WhatsappSticker> stickers,
   ) async {
     try {
       await _channel.invokeMethod<void>('addStickerPack', <String, dynamic>{
@@ -34,7 +39,14 @@ class WhatsappStickersExporter {
         'privacyPolicyWebsite': privacyPolicyWebsite,
         'licenseAgreementWebsite': licenseAgreementWebsite,
         'animatedStickerPack': animatedStickerPack,
-        'stickers': stickers,
+        'stickers': [
+          for (final s in stickers)
+            {
+              'image': 'file://${s.image}',
+              'sound': s.sound == null ? null : 'file://${s.sound}',
+              'emojis': s.emojis,
+            },
+        ],
       });
     } on PlatformException catch (e) {
       throw _mapPlatformException(e);
@@ -63,6 +75,19 @@ WhatsappStickersException _mapPlatformException(PlatformException e) {
     default:
       return WhatsappStickersException(e.message);
   }
+}
+
+/// Paths of files on the device.
+class WhatsappSticker {
+  const WhatsappSticker(this.image, {this.sound, required this.emojis});
+
+  final String image;
+
+  /// Ogg Opus or M4A, up to 10 seconds and 256 KB.
+  final String? sound;
+
+  /// One to three.
+  final List<String> emojis;
 }
 
 class WhatsappStickerImage {
