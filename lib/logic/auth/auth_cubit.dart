@@ -13,12 +13,16 @@ class AuthState extends Equatable {
   const AuthState({
     this.status = AuthStatus.unknown,
     this.busy = false,
+    this.creating = false,
     this.failed = false,
     this.expired = false,
   });
 
   final AuthStatus status;
   final bool busy;
+
+  /// Busy with a new account rather than a sign-in.
+  final bool creating;
 
   /// The last sign-in went wrong. Closing the browser doesn't count.
   final bool failed;
@@ -29,7 +33,7 @@ class AuthState extends Equatable {
   bool get isSignedIn => status == AuthStatus.signedIn;
 
   @override
-  List<Object?> get props => [status, busy, failed, expired];
+  List<Object?> get props => [status, busy, creating, failed, expired];
 }
 
 class AuthCubit extends Cubit<AuthState> with XSafeEmitMixin {
@@ -44,9 +48,9 @@ class AuthCubit extends Cubit<AuthState> with XSafeEmitMixin {
     await AppGlobals.meCubit.load();
   }
 
-  Future<bool> signIn() async {
-    xSafeEmit(AuthState(status: state.status, busy: true));
-    final result = await ZitadelAuth.signIn();
+  Future<bool> signIn({bool create = false}) async {
+    xSafeEmit(AuthState(status: state.status, busy: true, creating: create));
+    final result = await ZitadelAuth.signIn(create: create);
     final ok = result == SignInResult.signedIn;
     if (ok) await AppGlobals.meCubit.load();
     xSafeEmit(

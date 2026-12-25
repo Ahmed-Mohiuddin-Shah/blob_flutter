@@ -21,6 +21,7 @@ class MessageView extends StatelessWidget {
     this.onAction,
     this.busy = false,
     this.primary = false,
+    this.actions,
   });
 
   factory MessageView.error(
@@ -58,6 +59,9 @@ class MessageView extends StatelessWidget {
   final bool busy;
   final bool primary;
 
+  /// Instead of [action], when one button isn't enough.
+  final Widget? actions;
+
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(Gap.page, Gap.l, Gap.page, Gap.xl),
@@ -91,6 +95,7 @@ class MessageView extends StatelessWidget {
             ),
           ),
         ],
+        if (actions != null) ...[const SizedBox(height: Gap.l), actions!],
         if (action != null && (onAction != null || busy)) ...[
           const SizedBox(height: Gap.l),
           BlobButton(

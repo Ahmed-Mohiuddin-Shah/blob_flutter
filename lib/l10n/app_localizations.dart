@@ -1999,6 +1999,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Keep this page open. Clips take a few seconds each.'**
   String get packKeepsOpen;
+
+  /// No description provided for @createAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Create account'**
+  String get createAccount;
 }
 
 class _AppLocalizationsDelegate

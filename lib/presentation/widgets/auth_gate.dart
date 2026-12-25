@@ -2,6 +2,7 @@ import 'package:blob_flutter/configs/app/extensions/context_x.dart';
 import 'package:blob_flutter/logic/auth/auth_cubit.dart';
 import 'package:blob_flutter/logic/me/me_cubit.dart';
 import 'package:blob_flutter/presentation/widgets/blob_motion.dart';
+import 'package:blob_flutter/presentation/widgets/sign_in_actions.dart';
 import 'package:blob_flutter/presentation/widgets/states.dart';
 import 'package:blob_flutter/presentation/widgets/zune_scaffold.dart';
 import 'package:flutter/material.dart';
@@ -41,10 +42,7 @@ class AuthGate extends StatelessWidget {
             : auth.expired
             ? l10n.sessionExpired
             : l10n.signInBody,
-        action: l10n.signIn,
-        busy: auth.busy,
-        primary: true,
-        onAction: context.read<AuthCubit>().signIn,
+        actions: const SignInActions(),
       );
     } else if (me.me == null && me.loading) {
       body = const Padding(

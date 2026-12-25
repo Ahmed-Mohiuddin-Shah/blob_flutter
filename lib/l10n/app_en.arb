@@ -528,5 +528,6 @@
     }
   },
   "stickerFailed": "Couldn't be prepared",
-  "packKeepsOpen": "Keep this page open. Clips take a few seconds each."
+  "packKeepsOpen": "Keep this page open. Clips take a few seconds each.",
+  "createAccount": "Create account"
 }

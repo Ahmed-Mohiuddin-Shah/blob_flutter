@@ -86,7 +86,7 @@ Tags and categories opened from a page are pushed on top of it, at `/browse/sear
 ## Auth
 
 1. Cold start → version gate → splash → home (guest OK) or resume session.
-2. `flutter_appauth` PKCE against Zitadel; audience = `ZITADEL_API_CLIENT_ID`. In Zitadel, the native app's **Auth Token Type** must be **JWT**; with a bearer token, login works but BLOB answers 401. The app logs the reason (`BLOB refused the sign-in: …`).
+2. `flutter_appauth` PKCE against Zitadel; audience = `ZITADEL_API_CLIENT_ID`. In Zitadel, the native app's **Auth Token Type** must be **JWT**; with a bearer token, login works but BLOB answers 401. The app logs the reason (`BLOB refused the sign-in: …`). **Create account** is the same flow with `prompt=create`, which opens Zitadel's sign-up form.
 3. Redirect URI must match Zitadel exactly, e.g. `com.mamajees.blob.app:/oauthredirect`. Android: `RedirectUriReceiverActivity` owns the custom scheme (not `MainActivity`).
 4. Access/refresh in secure storage; Dio attaches `Authorization: Bearer`.
 5. Refresh 60 s before expiry and on 401, one request at a time. Only an `invalid_grant` answer ends the session; being offline never does.

@@ -11,8 +11,8 @@ import 'package:blob_flutter/logic/auth/auth_cubit.dart';
 import 'package:blob_flutter/logic/library/library_cubit.dart';
 import 'package:blob_flutter/logic/me/me_cubit.dart';
 import 'package:blob_flutter/presentation/library/add_to_collection_sheet.dart';
+import 'package:blob_flutter/presentation/widgets/sign_in_actions.dart';
 import 'package:blob_flutter/presentation/widgets/app_icon.dart';
-import 'package:blob_flutter/presentation/widgets/blob_button.dart';
 import 'package:blob_flutter/presentation/widgets/blob_sheet.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -245,15 +245,7 @@ class _SignInPrompt extends StatelessWidget {
           ),
         ],
         const SizedBox(height: Gap.l),
-        BlobButton(
-          label: context.l10n.signIn,
-          kind: BlobButtonKind.primary,
-          busy: auth.busy,
-          onPressed: () async {
-            final ok = await context.read<AuthCubit>().signIn();
-            if (ok && context.mounted) Navigator.pop(context, true);
-          },
-        ),
+        SignInActions(onDone: () => Navigator.pop(context, true)),
       ],
     ),
   );

@@ -30,7 +30,9 @@ abstract final class ZitadelAuth {
       'audience': EnvConfigs.zitadelApiClientId,
   };
 
-  static Future<SignInResult> signIn() async {
+  /// With [create], the login page opens on its sign-up form. BLOB's server
+  /// makes the account on the first request with the new token.
+  static Future<SignInResult> signIn({bool create = false}) async {
     if (!_configured) {
       appLog.warning('Zitadel env incomplete — cannot sign in');
       return SignInResult.failed;
@@ -42,6 +44,7 @@ abstract final class ZitadelAuth {
           EnvConfigs.zitadelRedirectUrl,
           discoveryUrl: _discoveryUrl,
           scopes: _scopes,
+          promptValues: create ? const ['create'] : null,
           additionalParameters: _audience,
         ),
       );

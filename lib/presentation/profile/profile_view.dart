@@ -76,6 +76,12 @@ class ProfileView extends StatelessWidget {
                             icon: icons.upload,
                             kind: BlobButtonKind.primary,
                             onPressed: () => context.push(RouteNames.upload),
+                          )
+                        else
+                          NoticeBox(
+                            icon: icons.upload,
+                            title: l10n.membersOnlyTitle,
+                            body: l10n.membersOnlyBody,
                           ),
                       ],
                     ),

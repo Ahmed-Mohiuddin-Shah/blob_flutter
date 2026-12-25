@@ -1131,4 +1131,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get packKeepsOpen =>
       'Keep this page open. Clips take a few seconds each.';
+
+  @override
+  String get createAccount => 'Create account';
 }

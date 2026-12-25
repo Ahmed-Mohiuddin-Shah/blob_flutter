@@ -1123,4 +1123,7 @@ class AppLocalizationsUr extends AppLocalizations {
   @override
   String get packKeepsOpen =>
       'یہ صفحہ کھلا رکھیں۔ ہر کلپ میں چند سیکنڈ لگتے ہیں۔';
+
+  @override
+  String get createAccount => 'اکاؤنٹ بنائیں';
 }
