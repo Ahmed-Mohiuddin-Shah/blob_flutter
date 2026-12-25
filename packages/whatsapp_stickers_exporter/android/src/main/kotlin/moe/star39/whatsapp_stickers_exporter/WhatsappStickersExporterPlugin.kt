@@ -1,7 +1,6 @@
 package moe.star39.whatsapp_stickers_exporter
 
 import android.app.Activity
-import android.content.ActivityNotFoundException
 import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
@@ -27,10 +26,13 @@ class WhatsappStickersExporterPlugin: FlutterPlugin, MethodCallHandler, Activity
   private var context: Context? = null
 
   private var activity: Activity? = null
-  private var result: Result? = null
+  /// Waiting for the person to answer in WhatsApp.
+  private var adding: Result? = null
+
+  /// The packs before the one being added, put back when it isn't taken.
+  private var configBefore: String? = null
 
   private var add_pack: Int = 200
-  private var stickerPackList: List<StickerPack>? = null
 
   override fun onAttachedToEngine(@NonNull flutterPluginBinding: FlutterPlugin.FlutterPluginBinding) {
     channel = MethodChannel(flutterPluginBinding.binaryMessenger, "whatsapp_stickers_exporter")
@@ -38,7 +40,6 @@ class WhatsappStickersExporterPlugin: FlutterPlugin, MethodCallHandler, Activity
   }
 
   override fun onMethodCall(@NonNull call: MethodCall, @NonNull result: Result) {
-    this.result = result
     when (call.method) {
       "isStickerPackInstalled" -> {
         val stickerPackIdentifier = call.argument<String>("identifier");
@@ -47,6 +48,7 @@ class WhatsappStickersExporterPlugin: FlutterPlugin, MethodCallHandler, Activity
           result.success(installed)
         }
       }
+      "filesInUse" -> result.success(context?.let { ConfigFileManager.filesInUse(it) } ?: listOf<String>())
       "launchWhatsApp" -> {
         try {
           val launchIntent: Intent = context?.packageManager?.getLaunchIntentForPackage(WhitelistCheck.CONSUMER_WHATSAPP_PACKAGE_NAME)!!
@@ -57,34 +59,32 @@ class WhatsappStickersExporterPlugin: FlutterPlugin, MethodCallHandler, Activity
         }
       }
       "addStickerPack" -> {
+        val context = context
+        val activity = activity
+        if (context == null || activity == null || adding != null) {
+          result.error(InvalidPackException.OTHER, "busy", null)
+          return
+        }
+        configBefore = ConfigFileManager.readConfigFile(context)
         try {
           val stickerPack: StickerPack = ConfigFileManager.fromMethodCall(context, call)
-          // update json file
-          ConfigFileManager.addNewPack(context, stickerPack)
-          context?.let { StickerPackValidator.verifyStickerPackValidity(it, stickerPack) };
-          // send intent to whatsapp
-          val ws = WhitelistCheck.isWhatsAppConsumerAppInstalled(context?.packageManager)
-          if (!(ws || WhitelistCheck.isWhatsAppSmbAppInstalled(context?.packageManager))) {
+          StickerPackValidator.verifyStickerPackValidity(context, stickerPack)
+          val packageManager = context.packageManager
+          if (!WhitelistCheck.isWhatsAppConsumerAppInstalled(packageManager) &&
+              !WhitelistCheck.isWhatsAppSmbAppInstalled(packageManager)) {
             throw InvalidPackException(InvalidPackException.OTHER, "WhatsApp is not installed on target device!")
           }
-          val stickerPackIdentifier = stickerPack.identifier
-          val stickerPackName = stickerPack.name
-          val authority: String? = context?.let { getContentProviderAuthority(it) }
-
-          val intent = createIntentToAddStickerPack(authority, stickerPackIdentifier, stickerPackName)
-
-          try {
-            this.activity?.startActivityForResult(Intent.createChooser(intent, "ADD Sticker"), add_pack)
-          } catch (e: ActivityNotFoundException) {
-            throw InvalidPackException(
-                    InvalidPackException.FAILED,
-                    "Sticker pack not added. If you'd like to add it, make sure you update to the latest version of WhatsApp."
-            )
-          }
-
-        } catch (e: InvalidPackException) {
-          e.message?.let { Log.e("ERROR", it) };
-          result.error(e.code, e.message, null)
+          // WhatsApp reads the pack from here while it asks the person.
+          ConfigFileManager.addNewPack(context, stickerPack)
+          val intent = createIntentToAddStickerPack(
+              getContentProviderAuthority(context), stickerPack.identifier, stickerPack.name)
+          adding = result
+          activity.startActivityForResult(Intent.createChooser(intent, stickerPack.name), add_pack)
+        } catch (e: Exception) {
+          Log.e("WhatsappStickers", "Pack not added", e)
+          adding = null
+          restoreConfig()
+          result.error((e as? InvalidPackException)?.code ?: InvalidPackException.FAILED, e.message, null)
         }
       }
       else -> {
@@ -108,43 +108,43 @@ class WhatsappStickersExporterPlugin: FlutterPlugin, MethodCallHandler, Activity
   }
 
   override fun onReattachedToActivityForConfigChanges(binding: ActivityPluginBinding) {
-    activity = null
+    activity = binding.activity
     binding.addActivityResultListener(this)
   }
 
   override fun onDetachedFromActivity() {
     activity = null
     context = null
-    result = null
+    adding = null
+    configBefore = null
+  }
+
+  private fun restoreConfig() {
+    val before = configBefore ?: return
+    configBefore = null
+    context?.let { ConfigFileManager.writeConfigFile(it, before) }
   }
 
   override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?): Boolean {
-    if (requestCode == add_pack) {
-      if (resultCode == Activity.RESULT_CANCELED) {
-        if (data != null) {
-          val validationError = data.getStringExtra("validation_error")
-          if (validationError != null) {
-            result?.error("error", validationError, "")
-          }
-        } else {
-          result?.error("cancelled", "cancelled", "")
-        }
-      } else if (resultCode == Activity.RESULT_OK) {
-        if (data != null) {
-          val bundle = data.extras!!
-          if (bundle!!.containsKey("add_successful")) {
-            result?.success("add_successful")
-          } else if (bundle!!.containsKey("already_added")) {
-            result?.error("already_added", "already_added", "")
-          } else {
-            result?.success("success")
-          }
-        } else {
-          result?.success("success")
-        }
+    if (requestCode != add_pack) return false
+    val result = adding ?: return true
+    adding = null
+    if (resultCode == Activity.RESULT_CANCELED) {
+      restoreConfig()
+      val problem = data?.getStringExtra("validation_error")
+      if (problem != null) {
+        Log.e("WhatsappStickers", "WhatsApp refused the pack: $problem")
+        result.error("error", problem, null)
       } else {
-        result?.success("unknown")
+        result.error("cancelled", "cancelled", null)
       }
+      return true
+    }
+    configBefore = null
+    if (data?.hasExtra("already_added") == true) {
+      result.error("already_added", "already_added", null)
+    } else {
+      result.success(null)
     }
     return true
   }

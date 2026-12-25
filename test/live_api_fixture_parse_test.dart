@@ -1,3 +1,4 @@
+import 'package:blob_flutter/configs/app/global/env_configs.dart';
 import 'package:blob_flutter/configs/remote/api/api_parse.dart';
 import 'package:blob_flutter/data/models/collections/collection_model.dart';
 import 'package:blob_flutter/data/models/legal/legal_model.dart';
@@ -7,6 +8,8 @@ import 'package:blob_flutter/data/models/stickers/sticker_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  setUpAll(() => EnvConfigs.testValues = {'BASE_URL': 'https://blob.test'});
+
   test('sticker list card thumbUrl', () {
     final s = StickerModel.fromJson({
       'id': '37',
@@ -14,7 +17,7 @@ void main() {
       'slug': 'rest-is-productive',
       'thumbUrl': '/api/stickers/37/media/thumbnail',
     });
-    expect(s.thumbnailUrl, '/api/stickers/37/media/thumbnail');
+    expect(s.thumbnailUrl, 'https://blob.test/api/stickers/37/media/thumbnail');
     expect(s.previewUrl, isNotNull);
   });
 
@@ -30,33 +33,30 @@ void main() {
       ],
     });
     expect(s.id, '37');
-    expect(s.status, 'approved');
-    expect(s.imageUrl, endsWith('/image'));
-    expect(s.chatUrl, endsWith('/chat'));
+    expect(s.moderationStatus, 'approved');
+    expect(s.mediaUrl('image'), endsWith('/image'));
+    expect(s.mediaUrl('chat'), endsWith('/chat'));
   });
 
   test('search hits via cursorPage', () {
-    final page = ApiParse.cursorPage(
-      {
-        'engine': 'meili',
-        'hits': [
-          {
-            'id': '33',
-            'title': 'TopText Party Cat',
-            'slug': 'toptext-party-cat',
-            'previewUrl':
-                'https://blob.mamajees.com/api/stickers/33/media/thumbnail',
-          },
-        ],
-      },
-      StickerModel.fromJson,
-    );
+    final page = ApiParse.cursorPage({
+      'engine': 'meili',
+      'hits': [
+        {
+          'id': '33',
+          'title': 'TopText Party Cat',
+          'slug': 'toptext-party-cat',
+          'previewUrl':
+              'https://blob.mamajees.com/api/stickers/33/media/thumbnail',
+        },
+      ],
+    }, StickerModel.fromJson);
     expect(page.items, hasLength(1));
     expect(page.items.first.previewUrl, contains('thumbnail'));
   });
 
   test('sheet name → title', () {
-    final s = SheetModel.fromJson({
+    final s = PrintModel.fromJson(PrintKind.sheet, {
       'id': '7',
       'name': 'Hank My Boiii',
       'slug': 'hank-my-boiii',
@@ -77,7 +77,7 @@ void main() {
     });
     expect(c.displayTitle, 'admin collection');
     expect(c.itemCount, 7);
-    expect(c.coverUrl, isNotNull);
+    expect(c.previewUrls, hasLength(1));
   });
 
   test('legal about tagline list joins', () {

@@ -1,12 +1,21 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 abstract final class EnvConfigs {
   const EnvConfigs._();
 
+  /// Unprefixed keys (`BASE_URL`), so tests run without a flavor or `.env`.
+  @visibleForTesting
+  static Map<String, String>? testValues;
+
   static Future<void> init() => dotenv.load(fileName: '.env');
 
-  static String get baseUrl => get('BASE_URL');
+  /// `--dart-define=BASE_URL=http://localhost:3000` tries a local server.
+  static const _localBase = String.fromEnvironment('BASE_URL');
+
+  static String get baseUrl =>
+      _localBase.isNotEmpty ? _localBase : get('BASE_URL');
   static String get zitadelIssuer => get('ZITADEL_ISSUER');
   static String get zitadelClientId => get('ZITADEL_CLIENT_ID');
   static String get zitadelRedirectUrl => get('ZITADEL_REDIRECT_URL');
@@ -21,6 +30,8 @@ abstract final class EnvConfigs {
   static String get measureApiUrl => get('MEASURE_API_URL', fallback: '');
 
   static String get(String name, {String? fallback}) {
+    final test = testValues;
+    if (test != null) return test[name] ?? fallback ?? '';
     final flavor = appFlavor;
     if (flavor == null || flavor.isEmpty) {
       throw StateError('App flavor is not set. Run with --flavor dev|prod.');

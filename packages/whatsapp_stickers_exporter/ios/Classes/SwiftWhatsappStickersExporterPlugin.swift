@@ -13,6 +13,11 @@ public class SwiftWhatsappStickersExporterPlugin: NSObject, FlutterPlugin {
 	
 	
 	public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+		if (call.method == "filesInUse") {
+			// iOS gets a copy of everything when the pack is sent.
+			result([String]())
+			return
+		}
 		if (call.method != "addStickerPack") {
 			result(FlutterError(code: "INVALID_METHOD", message: "Invalid method", details: nil))
 			return
@@ -43,7 +48,7 @@ public class SwiftWhatsappStickersExporterPlugin: NSObject, FlutterPlugin {
 			return
 		}
 		
-		guard let stickers = arguments["stickers"] as? [[String]] else {
+		guard let stickers = arguments["stickers"] as? [[String: Any]] else {
 			result(FlutterError(code: "INVALID_STICKERS", message: "Invalid stickers", details: nil))
 			return
 		}
@@ -84,18 +89,19 @@ public class SwiftWhatsappStickersExporterPlugin: NSObject, FlutterPlugin {
 			return
 		} catch StickerPackError.stringTooLong {
 			result(FlutterError(code: "STRING_TOO_LONG", message: "Name, identifier, and publisher of sticker pack must be less than \(Limits.MaxCharLimit128) characters.", details: nil))
+			return
 		} catch {
 			result(FlutterError(code: "GENERAL_ERROR", message: error.localizedDescription, details: nil))
 			return
 		}
 		
 		for sticker in stickers {
-			let filename = sticker[0]
+			let filename = sticker["image"] as? String ?? ""
+			let sound = sticker["sound"] as? String
+			let emojis = sticker["emojis"] as? [String]
 
-			let emojis = Array(sticker[1...])
-						
 			do {
-				try stickerPack!.addSticker(contentsOfFile: locateFile(atPath: filename), emojis: emojis)
+				try stickerPack!.addSticker(contentsOfFile: locateFile(atPath: filename), soundFile: sound.map { try locateFile(atPath: $0) }, emojis: emojis)
 			} catch StickerPackError.stickersNumOutsideAllowableRange {
 				result(FlutterError(code: "OUTSIDE_ALLOWABLE_RANGE", message: "Sticker count outside the allowable limit (\(Limits.MaxStickersPerPack) stickers per pack).", details: nil))
 				return

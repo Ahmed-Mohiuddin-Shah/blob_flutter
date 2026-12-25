@@ -55,15 +55,20 @@ public class ConfigFileManager {
         String privacyPolicyWebsite = call.argument("privacyPolicyWebsite");
         String licenseAgreementWebsite = call.argument("licenseAgreementWebsite");
         boolean animatedStickerPack = call.argument("animatedStickerPack");
-        List<List<String>> stickers = call.argument("stickers");
+        List<Map<String, Object>> stickers = call.argument("stickers");
 
         StickerPack newStickerPack = new StickerPack(identifier, name, publisher, trayImageFileName, "", publisherWebsite, privacyPolicyWebsite, licenseAgreementWebsite, "1", false, animatedStickerPack);
         List<Sticker> newStickers = new ArrayList<Sticker>();
         assert stickers != null;
 
-        for (List<String> sticker: stickers ) {
-            Sticker s = new Sticker(getFileName(sticker.get(0)), sticker.subList(1,sticker.size()));
-            newStickers.add(s);
+        for (Map<String, Object> sticker : stickers) {
+            String sound = (String) sticker.get("sound");
+            @SuppressWarnings("unchecked")
+            List<String> emojis = (List<String>) sticker.get("emojis");
+            newStickers.add(new Sticker(
+                    getFileName((String) sticker.get("image")),
+                    sound == null ? null : getFileName(sound),
+                    emojis));
         }
         
         newStickerPack.setStickers(newStickers);
@@ -71,6 +76,21 @@ public class ConfigFileManager {
         newStickerPack.setIosAppStoreLink("");
         return newStickerPack;
     }
+    /** Paths of every file WhatsApp may still ask for. */
+    static List<String> filesInUse(Context context) {
+        List<String> files = new ArrayList<>();
+        for (StickerPack pack : getStickerPacks(context)) {
+            files.add(pack.trayImageFile.replace("._.", File.separator));
+            for (Sticker sticker : pack.getStickers()) {
+                files.add(sticker.imageFileName.replace("._.", File.separator));
+                if (sticker.soundFileName != null) {
+                    files.add(sticker.soundFileName.replace("._.", File.separator));
+                }
+            }
+        }
+        return files;
+    }
+
     static String getWhatsappType(MethodCall call) {
         String whatsappType = call.argument("whatsappType");
         return whatsappType;
@@ -87,21 +107,7 @@ public class ConfigFileManager {
             } else {
                 isInstalled = true;
                 imageDataVersion = (Integer.parseInt(s.imageDataVersion) + 1);
-                for (int i = 0; i < s.getStickers().size(); i++) {
-                    Sticker sticker = s.getStickers().get(i);
-                    if (!stickerPack.getStickers().contains(sticker)) {
-                        String fname = sticker.imageFileName.replace("._.", File.separator);
-                        //Log.e("WaStickerLog", "Sticker  exist => " + new File(fname).exists());
-                        try {
-                            new File(fname).delete();
-                            //Log.e("WaStickerLog", "Sticker  Removed => " + new File(fname).exists());
-                        } catch (Exception e) {
-                            e.printStackTrace();
-                        }
-                    } else {
-                        //Log.e("WaStickerLog", "Sticker Not Removed => " + sticker.imageFileName);
-                    }
-                }
+                // The app deletes old files, once WhatsApp has taken the new ones.
             }
         }
         if (isInstalled) {
@@ -151,6 +157,9 @@ public class ConfigFileManager {
                 JSONObject stickerObj = new JSONObject();
                 String stickerFileName = getFileName(_sticker.imageFileName);
                 stickerObj.put("image_file", stickerFileName);
+                if (_sticker.soundFileName != null) {
+                    stickerObj.put("sound_file", getFileName(_sticker.soundFileName));
+                }
                 JSONArray _emojies = new JSONArray();
                 for (String emoji : _sticker.emojis) {
                     _emojies.put(emoji);
@@ -167,15 +176,16 @@ public class ConfigFileManager {
     }
 
     static void writeConfigFile(Context context, String jsonString) {
-        String filePath = getConfigFilePath(context);
-        File f = new File(filePath);
-        try {
-            FileWriter writer = new FileWriter(f);
+        // WhatsApp may read at any moment, so it must never see half a file.
+        File target = new File(getConfigFilePath(context));
+        File partial = new File(target.getPath() + ".tmp");
+        try (FileWriter writer = new FileWriter(partial)) {
             writer.write(jsonString);
-//            Log.d("WaStickerLog", "StickerData WriteToConfig : " + jsonString);
-            writer.close();
         } catch (IOException e) {
-            e.printStackTrace();
+            throw new RuntimeException("could not save the sticker packs", e);
+        }
+        if (!partial.renameTo(target)) {
+            throw new RuntimeException("could not save the sticker packs");
         }
     }
 

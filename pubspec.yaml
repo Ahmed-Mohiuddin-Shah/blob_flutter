@@ -28,7 +28,7 @@ dependencies:
   measure_flutter: ^0.9.1
   logging: ^1.3.0
   flutter_appauth: ^9.0.0
-  blob_editor: ^0.1.0
+  blob_editor: ^0.2.0
   # pub 1.0.0 lacks AGP namespace — vendored + patched under packages/
   whatsapp_stickers_exporter:
     path: packages/whatsapp_stickers_exporter
@@ -40,6 +40,15 @@ dependencies:
   image: ^4.12.0
   url_launcher: ^6.3.1
   connectivity_plus: ^6.1.4
+  image_picker: ^1.2.1
+  video_player: ^2.11.0
+  share_plus: ^12.0.1
+  mime: ^2.0.0
+  flutter_cache_manager: ^3.4.1
+  blobatar: ^0.1.0
+  # Liquid shapes. Only used through presentation/widgets/liquid.dart.
+  gooey: ^0.2.0
+  metaballs: ^1.5.0
 
 dev_dependencies:
   flutter_test:
@@ -49,6 +58,8 @@ dev_dependencies:
   flutter_gen_runner: ^5.10.0
   json_serializable: ^6.9.5
   drift_dev: ^2.28.1
+  image_picker_platform_interface: ^2.11.2
+  plugin_platform_interface: ^2.1.8
 
 flutter_gen:
   output: lib/gen/
@@ -60,4 +71,21 @@ flutter:
   uses-material-design: true
   assets:
     - .env
+    - assets/images/
     - assets/svgs/lucide/
+    - assets/fonts/selawik/LICENSE.txt
+    - assets/fonts/noto_naskh_arabic/OFL.txt
+  fonts:
+    - family: Selawik
+      fonts:
+        - asset: assets/fonts/selawik/selawkl.ttf
+          weight: 300
+        - asset: assets/fonts/selawik/selawk.ttf
+          weight: 400
+        - asset: assets/fonts/selawik/selawksb.ttf
+          weight: 600
+        - asset: assets/fonts/selawik/selawkb.ttf
+          weight: 700
+    - family: Noto Naskh Arabic
+      fonts:
+        - asset: assets/fonts/noto_naskh_arabic/NotoNaskhArabic.ttf

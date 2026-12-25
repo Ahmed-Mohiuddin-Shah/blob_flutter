@@ -1,16 +1,12 @@
 import 'package:blob_flutter/logic/app_settings/app_settings_cubit.dart';
 import 'package:blob_flutter/logic/app_version/app_version_cubit.dart';
 import 'package:blob_flutter/logic/auth/auth_cubit.dart';
-import 'package:blob_flutter/logic/home/home_navigation_cubit.dart';
+import 'package:blob_flutter/logic/library/library_cubit.dart';
 import 'package:blob_flutter/logic/me/me_cubit.dart';
 import 'package:blob_flutter/logic/theme/theme_cubit.dart';
 
 abstract final class AppGlobals {
   const AppGlobals._();
-
-  static HomeNavigationCubit? _homeNavigationCubit;
-  static HomeNavigationCubit get homeNavigationCubit =>
-      _homeNavigationCubit ??= HomeNavigationCubit();
 
   static AppSettingsCubit? _appSettingsCubit;
   static AppSettingsCubit get appSettingsCubit =>
@@ -28,4 +24,7 @@ abstract final class AppGlobals {
 
   static MeCubit? _meCubit;
   static MeCubit get meCubit => _meCubit ??= MeCubit();
+
+  static LibraryCubit? _libraryCubit;
+  static LibraryCubit get libraryCubit => _libraryCubit ??= LibraryCubit();
 }

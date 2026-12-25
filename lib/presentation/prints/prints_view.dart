@@ -1,238 +1,116 @@
+import 'package:blob_flutter/configs/app/extensions/context_x.dart';
 import 'package:blob_flutter/configs/remote/api/prints/prints_repo.dart';
 import 'package:blob_flutter/configs/routes/route_names.dart';
-import 'package:blob_flutter/configs/utils/xutils.dart';
-import 'package:blob_flutter/logic/prints/prints_cubit.dart';
+import 'package:blob_flutter/data/models/prints/print_models.dart';
+import 'package:blob_flutter/logic/common/paged_cubit.dart';
+import 'package:blob_flutter/presentation/widgets/app_icon.dart';
 import 'package:blob_flutter/presentation/widgets/auth_gate.dart';
-import 'package:blob_flutter/presentation/widgets/blob_scaffold.dart';
-import 'package:blob_flutter/presentation/widgets/busy_button.dart';
-import 'package:blob_flutter/presentation/widgets/section_header.dart';
+import 'package:blob_flutter/presentation/widgets/blob_fab.dart';
+import 'package:blob_flutter/presentation/widgets/choices.dart';
+import 'package:blob_flutter/presentation/widgets/states.dart';
+import 'package:blob_flutter/presentation/widgets/tiles.dart';
+import 'package:blob_flutter/presentation/widgets/zune_scaffold.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+/// Sheets and packs: everyone's, or the user's own with [mine].
 class PrintsView extends StatelessWidget {
-  const PrintsView({super.key});
+  const PrintsView({super.key, this.mine = false});
+
+  final bool mine;
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => PrintsCubit()..load(),
-      child: BlocBuilder<PrintsCubit, PrintsState>(
-        builder: (context, state) {
-          return BlobScaffold(
-            title: 'prints',
-            actions: [
-              IconButton(
-                tooltip: 'New sheet',
-                onPressed: () => context.push(RouteNames.printsSheetsNew),
-                icon: const Icon(Icons.grid_on_outlined),
-              ),
-              IconButton(
-                tooltip: 'New pack',
-                onPressed: () => context.push(RouteNames.printsPacksNew),
-                icon: const Icon(Icons.collections_bookmark_outlined),
-              ),
-            ],
-            slivers: [
-              const SliverToBoxAdapter(
-                child: SectionHeader(eyebrow: 'Print', title: 'sheets'),
-              ),
-              if (state.loading)
-                const SliverToBoxAdapter(
-                  child: Padding(
-                    padding: EdgeInsets.all(24),
-                    child: Center(child: CircularProgressIndicator()),
-                  ),
-                )
-              else
-                SliverList.builder(
-                  itemCount: state.sheets.length,
-                  itemBuilder: (context, i) {
-                    final s = state.sheets[i];
-                    return ListTile(
-                      title: Text(s.displayTitle),
-                      subtitle: Text(s.status ?? ''),
-                      onTap: () =>
-                          context.push(RouteNames.sheet(s.id)),
-                    );
-                  },
-                ),
-              const SpiverHeaderAdapter(),
-              SliverList.builder(
-                itemCount: state.packs.length,
-                itemBuilder: (context, i) {
-                  final p = state.packs[i];
-                  return ListTile(
-                    title: Text(p.displayTitle),
-                    subtitle: Text(p.status ?? ''),
-                    onTap: () => context.push(RouteNames.pack(p.id)),
-                  );
-                },
-              ),
-            ],
-          );
-        },
-      ),
+    final body = BlocProvider(
+      create: (_) => PagedCubit<PrintModel>(
+        (cursor) =>
+            PrintsRepo.list(PrintKind.sheet, cursor: cursor, mine: mine),
+      )..load(),
+      child: _PrintsBody(mine: mine),
     );
+    return mine ? AuthGate(title: context.l10n.myPrints, child: body) : body;
   }
 }
 
-class SpiverHeaderAdapter extends StatelessWidget {
-  const SpiverHeaderAdapter({super.key});
+class _PrintsBody extends StatefulWidget {
+  const _PrintsBody({required this.mine});
+
+  final bool mine;
 
   @override
-  Widget build(BuildContext context) {
-    return const SliverToBoxAdapter(
-      child: SectionHeader(eyebrow: 'Print', title: 'packs'),
-    );
-  }
+  State<_PrintsBody> createState() => _PrintsBodyState();
 }
 
-class PrintCreateView extends StatelessWidget {
-  const PrintCreateView({super.key, required this.kind});
-
-  /// `sheet` | `pack`
-  final String kind;
-
-  @override
-  Widget build(BuildContext context) {
-    return AuthGate(
-      title: 'new $kind',
-      child: _PrintCreateBody(kind: kind),
-    );
-  }
-}
-
-class _PrintCreateBody extends StatefulWidget {
-  const _PrintCreateBody({required this.kind});
-
-  final String kind;
-
-  @override
-  State<_PrintCreateBody> createState() => _PrintCreateBodyState();
-}
-
-// ponytail: TextEditingController ownership only.
-class _PrintCreateBodyState extends State<_PrintCreateBody> {
-  final c = TextEditingController();
+class _PrintsBodyState extends State<_PrintsBody> {
+  final _kind = ValueNotifier(PrintKind.sheet);
 
   @override
   void dispose() {
-    c.dispose();
+    _kind.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => PrintsCubit(),
-      child: BlocBuilder<PrintsCubit, PrintsState>(
-        builder: (context, state) {
-          return BlobScaffold(
-            title: 'new ${widget.kind}',
-            showSettings: false,
-            slivers: [
-              SpiverCreateForm(
-                controller: c,
-                busy: state.busy,
-                onCreate: () async {
-                  final title = c.text.trim();
-                  if (widget.kind == 'sheet') {
-                    final s = await context.read<PrintsCubit>().createSheet(
-                      title,
-                    );
-                    if (s != null && context.mounted) {
-                      context.go(RouteNames.sheet(s.id));
-                    }
-                  } else {
-                    final p = await context.read<PrintsCubit>().createPack(
-                      title,
-                    );
-                    if (p != null && context.mounted) {
-                      context.go(RouteNames.pack(p.id));
-                    }
-                  }
-                },
-              ),
-            ],
-          );
-        },
-      ),
-    );
-  }
-}
-
-class SpiverCreateForm extends StatelessWidget {
-  const SpiverCreateForm({
-    super.key,
-    required this.controller,
-    required this.busy,
-    required this.onCreate,
-  });
-
-  final TextEditingController controller;
-  final bool busy;
-  final Future<void> Function() onCreate;
-
-  @override
-  Widget build(BuildContext context) {
-    return SliverToBoxAdapter(
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          children: [
-            TextField(
-              controller: controller,
-              decoration: const InputDecoration(labelText: 'Title'),
-            ),
-            const SizedBox(height: 16),
-            BusyButton(label: 'Create', busy: busy, onPressed: onCreate),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class PrintDetailView extends StatelessWidget {
-  const PrintDetailView({super.key, required this.id, required this.isSheet});
-
-  final String id;
-  final bool isSheet;
-
-  @override
-  Widget build(BuildContext context) {
-    return BlobScaffold(
-      title: isSheet ? 'sheet' : 'pack',
-      showSettings: false,
-      slivers: [
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              children: [
-                Text(id),
-                const SizedBox(height: 16),
-                BusyButton(
-                  label: 'Open PNG',
-                  onPressed: () {
-                    final url = PrintsRepo.mediaUrl('png', id, sheet: isSheet);
-                    XUtils.launchURL(url);
-                  },
-                ),
-                const SizedBox(height: 8),
-                BusyButton(
-                  label: 'Open PDF',
-                  onPressed: () {
-                    final url = PrintsRepo.mediaUrl('pdf', id, sheet: isSheet);
-                    XUtils.launchURL(url);
-                  },
-                ),
-              ],
-            ),
+    final cubit = context.read<PagedCubit<PrintModel>>();
+    final l10n = context.l10n;
+    return ValueListenableBuilder(
+      valueListenable: _kind,
+      builder: (context, kind, _) {
+        final isSheet = kind == PrintKind.sheet;
+        return ZuneScaffold(
+          title: (widget.mine ? l10n.myPrints : l10n.prints).toLowerCase(),
+          isTab: !widget.mine,
+          onRefresh: cubit.load,
+          onNearEnd: cubit.loadMore,
+          fab: BlobFab(
+            icon: Assets.svgs.lucide.plus,
+            label: isSheet ? l10n.newSheet : l10n.newPack,
+            onTap: () async {
+              await context.push(
+                isSheet
+                    ? RouteNames.printsSheetsNew
+                    : RouteNames.printsPacksNew,
+              );
+              await cubit.load();
+            },
           ),
-        ),
-      ],
+          slivers: [
+            SliverToBoxAdapter(
+              child: PivotRow<PrintKind>(
+                value: kind,
+                onChanged: (k) {
+                  _kind.value = k;
+                  cubit.replace(
+                    (cursor) =>
+                        PrintsRepo.list(k, cursor: cursor, mine: widget.mine),
+                  );
+                },
+                choices: [
+                  (value: PrintKind.sheet, label: l10n.sheets),
+                  (value: PrintKind.pack, label: l10n.packs),
+                ],
+              ),
+            ),
+            const SliverToBoxAdapter(child: SizedBox(height: Gap.m)),
+            BlocBuilder<PagedCubit<PrintModel>, PagedState<PrintModel>>(
+              builder: (context, state) => PagedSliver(
+                state: state,
+                aspect: 3 / 4,
+                onRetry: cubit.load,
+                onMore: cubit.loadMore,
+                empty: MessageView(
+                  title: isSheet ? l10n.noSheetsTitle : l10n.noPacksTitle,
+                  body: isSheet ? l10n.noSheetsBody : l10n.noPacksBody,
+                ),
+                itemBuilder: (_, p) =>
+                    PrintTile(print: p, showStatus: widget.mine),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }

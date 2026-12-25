@@ -1,14 +1,30 @@
+import 'package:blob_flutter/configs/app/extensions/context_x.dart';
 import 'package:blob_flutter/configs/routes/navigator_key.dart';
 import 'package:blob_flutter/configs/routes/pending_deep_link.dart';
 import 'package:blob_flutter/configs/routes/route_names.dart';
 import 'package:blob_flutter/configs/utils/deeplinks/deep_link_mapper.dart';
+import 'package:blob_flutter/data/models/collections/collection_model.dart';
+import 'package:blob_flutter/data/models/prints/print_models.dart';
+import 'package:blob_flutter/data/models/stickers/sticker_model.dart';
+import 'package:blob_flutter/logic/editor/editor_cubit.dart';
+import 'package:blob_flutter/presentation/blobbers/blobber_detail_view.dart';
+import 'package:blob_flutter/presentation/blobbers/blobber_form_view.dart';
+import 'package:blob_flutter/presentation/blobbers/blobber_link_view.dart';
 import 'package:blob_flutter/presentation/blobbers/blobbers_view.dart';
+import 'package:blob_flutter/presentation/claims/claim_view.dart';
+import 'package:blob_flutter/presentation/collections/collection_detail_view.dart';
+import 'package:blob_flutter/presentation/collections/collection_form_view.dart';
 import 'package:blob_flutter/presentation/collections/collections_view.dart';
-import 'package:blob_flutter/presentation/editor/editor_host_view.dart';
-import 'package:blob_flutter/presentation/favourites/favourites_view.dart';
+import 'package:blob_flutter/presentation/editor/editor_view.dart';
 import 'package:blob_flutter/presentation/legal/legal_view.dart';
+import 'package:blob_flutter/presentation/library/library_actions.dart';
+import 'package:blob_flutter/presentation/prints/pack_create_view.dart';
+import 'package:blob_flutter/presentation/prints/print_detail_view.dart';
 import 'package:blob_flutter/presentation/prints/prints_view.dart';
+import 'package:blob_flutter/presentation/prints/sheet_create_view.dart';
+import 'package:blob_flutter/presentation/profile/favourites_view.dart';
 import 'package:blob_flutter/presentation/profile/profile_view.dart';
+import 'package:blob_flutter/presentation/profile/uploads_view.dart';
 import 'package:blob_flutter/presentation/search/search_view.dart';
 import 'package:blob_flutter/presentation/settings/settings_view.dart';
 import 'package:blob_flutter/presentation/shell/adaptive_nav_shell.dart';
@@ -16,8 +32,9 @@ import 'package:blob_flutter/presentation/splash/splash_view.dart';
 import 'package:blob_flutter/presentation/stickers/sticker_detail_view.dart';
 import 'package:blob_flutter/presentation/stickers/sticker_edit_view.dart';
 import 'package:blob_flutter/presentation/stickers/stickers_view.dart';
-import 'package:blob_flutter/presentation/stickers/upload_gate_view.dart';
-import 'package:blob_flutter/presentation/whatsapp/whatsapp_export_view.dart';
+import 'package:blob_flutter/presentation/whatsapp/whatsapp_pack_view.dart';
+import 'package:blob_flutter/presentation/whatsapp/whatsapp_packs_view.dart';
+import 'package:blob_flutter/presentation/widgets/blob_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -88,157 +105,217 @@ final GoRouter router = GoRouter(
       builder: (context, state) => const SplashView(),
     ),
 
-    ShellRoute(
-      navigatorKey: shellNavigatorKey,
-      builder: (context, state, child) => AdaptiveNavShell(child: child),
-      routes: [
-        GoRoute(
-          path: RouteNames.stickers,
-          pageBuilder: (context, state) =>
-              _tabPage(state, const StickersView()),
+    // Each tab keeps its page, scroll position and filters.
+    StatefulShellRoute.indexedStack(
+      builder: (_, _, shell) => AdaptiveNavShell(shell: shell),
+      branches: [
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: RouteNames.stickers,
+              pageBuilder: (_, state) {
+                final category = state.uri.queryParameters['category'];
+                return _tabPage(
+                  state,
+                  StickersView(key: ValueKey(category), category: category),
+                );
+              },
+            ),
+          ],
         ),
-        GoRoute(
-          path: RouteNames.blobbers,
-          pageBuilder: (context, state) =>
-              _tabPage(state, const BlobbersView()),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: RouteNames.blobbers,
+              pageBuilder: (_, state) => _tabPage(state, const BlobbersView()),
+            ),
+          ],
         ),
-        GoRoute(
-          path: RouteNames.prints,
-          pageBuilder: (context, state) =>
-              _tabPage(state, const PrintsView()),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: RouteNames.prints,
+              pageBuilder: (_, state) => _tabPage(state, const PrintsView()),
+            ),
+          ],
         ),
-        GoRoute(
-          path: RouteNames.collections,
-          pageBuilder: (context, state) =>
-              _tabPage(state, const CollectionsView()),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: RouteNames.collections,
+              pageBuilder: (_, state) =>
+                  _tabPage(state, const CollectionsView()),
+            ),
+          ],
         ),
-        GoRoute(
-          path: RouteNames.search,
-          pageBuilder: (context, state) => _tabPage(
-            state,
-            SearchView(initialQuery: state.uri.queryParameters['q']),
-          ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: RouteNames.search,
+              pageBuilder: (_, state) {
+                final q = state.uri.queryParameters['q'];
+                return _tabPage(
+                  state,
+                  SearchView(key: ValueKey(q), initialQuery: q),
+                );
+              },
+            ),
+          ],
         ),
       ],
     ),
+    GoRoute(
+      path: RouteNames.browse,
+      builder: (_, state) => StickersView(
+        category: state.uri.queryParameters['category'],
+        isTab: false,
+      ),
+    ),
+    GoRoute(
+      path: RouteNames.browseSearch,
+      builder: (_, state) => SearchView(
+        initialQuery: state.uri.queryParameters['q'],
+        isTab: false,
+      ),
+    ),
 
     GoRoute(
-      path: '/stickers/:slug/edit',
-      builder: (context, state) =>
-          StickerEditView(idOrSlug: state.pathParameters['slug']!),
+      path: RouteNames.stickerEdit,
+      builder: (_, state) => StickerEditView(idOrSlug: _slug(state)),
     ),
     GoRoute(
-      path: '/stickers/:slug/compose',
-      builder: (context, state) => EditorHostView(
-        idOrSlug: state.pathParameters['slug']!,
-        mode: EditorMode.compose,
+      path: RouteNames.stickerCompose,
+      builder: (_, state) =>
+          EditorView(mode: EditorMode.compose, idOrSlug: _slug(state)),
+    ),
+    GoRoute(
+      path: RouteNames.stickerRemix,
+      builder: (_, state) =>
+          EditorView(mode: EditorMode.remix, idOrSlug: _slug(state)),
+    ),
+    GoRoute(
+      path: RouteNames.stickerClaim,
+      builder: (_, state) => ClaimView(
+        stickerId: _slug(state),
+        sticker: _extra<StickerModel>(state),
       ),
     ),
     GoRoute(
-      path: '/stickers/:slug/remix',
-      builder: (context, state) => EditorHostView(
-        idOrSlug: state.pathParameters['slug']!,
-        mode: EditorMode.remix,
+      path: RouteNames.stickerDetail,
+      builder: (_, state) => StickerDetailView(
+        idOrSlug: _slug(state),
+        preview: _extra<StickerPreview>(state),
       ),
-    ),
-    GoRoute(
-      path: '/stickers/:slug',
-      builder: (context, state) =>
-          StickerDetailView(idOrSlug: state.pathParameters['slug']!),
     ),
 
     GoRoute(
       path: RouteNames.collectionsNew,
-      builder: (context, state) => const CollectionCreateView(),
+      pageBuilder: (_, state) => _reveal(state, const CollectionFormView()),
     ),
     GoRoute(
-      path: '/collections/:slug',
-      builder: (context, state) =>
-          CollectionDetailView(slug: state.pathParameters['slug']!),
+      path: RouteNames.collectionEdit,
+      // A link has no collection in hand, and the detail page has the button.
+      redirect: (_, state) => state.extra is CollectionModel
+          ? null
+          : RouteNames.collection(_slug(state)),
+      builder: (_, state) =>
+          CollectionFormView(existing: _extra<CollectionModel>(state)),
+    ),
+    GoRoute(
+      path: RouteNames.collectionDetail,
+      builder: (_, state) => CollectionDetailView(slug: _slug(state)),
     ),
 
     GoRoute(
       path: RouteNames.printsSheetsNew,
-      builder: (context, state) => const PrintCreateView(kind: 'sheet'),
+      pageBuilder: (_, state) => _reveal(state, const SheetCreateView()),
     ),
     GoRoute(
       path: RouteNames.printsPacksNew,
-      builder: (context, state) => const PrintCreateView(kind: 'pack'),
+      pageBuilder: (_, state) => _reveal(state, const PackCreateView()),
     ),
     GoRoute(
-      path: '/prints/sheets/:slug',
-      builder: (context, state) =>
-          PrintDetailView(id: state.pathParameters['slug']!, isSheet: true),
+      path: RouteNames.printSheetDetail,
+      builder: (_, state) =>
+          PrintDetailView(kind: PrintKind.sheet, idOrSlug: _slug(state)),
     ),
     GoRoute(
-      path: '/prints/packs/:slug',
-      builder: (context, state) =>
-          PrintDetailView(id: state.pathParameters['slug']!, isSheet: false),
+      path: RouteNames.printPackDetail,
+      builder: (_, state) =>
+          PrintDetailView(kind: PrintKind.pack, idOrSlug: _slug(state)),
     ),
 
     GoRoute(
-      path: '/blobbers/id/:id',
-      builder: (context, state) =>
+      path: RouteNames.blobberById,
+      builder: (_, state) =>
           BlobberDetailView(idOrSlug: state.pathParameters['id']!),
     ),
     GoRoute(
-      path: '/blobbers/:slug',
-      builder: (context, state) =>
-          BlobberDetailView(idOrSlug: state.pathParameters['slug']!),
+      path: RouteNames.blobberDetail,
+      builder: (_, state) => BlobberDetailView(idOrSlug: _slug(state)),
     ),
 
     GoRoute(
       path: RouteNames.about,
-      builder: (context, state) => const LegalView(slug: 'about'),
+      builder: (context, _) =>
+          LegalView(slug: 'about', title: context.l10n.about),
     ),
     GoRoute(
       path: RouteNames.terms,
-      builder: (context, state) => const LegalView(slug: 'terms'),
+      builder: (context, _) =>
+          LegalView(slug: 'terms', title: context.l10n.terms),
     ),
     GoRoute(
       path: RouteNames.privacy,
-      builder: (context, state) => const LegalView(slug: 'privacy'),
+      builder: (context, _) =>
+          LegalView(slug: 'privacy', title: context.l10n.privacy),
     ),
+
     GoRoute(
       path: RouteNames.upload,
-      builder: (context, state) => const UploadGateView(),
+      pageBuilder: (_, state) =>
+          _reveal(state, const EditorView(mode: EditorMode.create)),
     ),
-    GoRoute(
-      path: RouteNames.profile,
-      builder: (context, state) => const ProfileView(),
-    ),
+    GoRoute(path: RouteNames.profile, builder: (_, _) => const ProfileView()),
     GoRoute(
       path: RouteNames.favourites,
-      builder: (context, state) => const FavouritesView(),
+      builder: (_, _) => const FavouritesView(),
     ),
     GoRoute(
       path: RouteNames.uploads,
-      builder: (context, state) => const LibraryView(title: 'uploads'),
+      builder: (_, state) =>
+          UploadsView(status: state.uri.queryParameters['status']),
     ),
     GoRoute(
       path: RouteNames.profilePrints,
-      builder: (context, state) =>
-          const LibraryView(title: 'prints', status: 'approved'),
+      builder: (_, _) => const PrintsView(mine: true),
     ),
-    GoRoute(
-      path: RouteNames.settings,
-      builder: (context, state) => const SettingsView(),
-    ),
+    GoRoute(path: RouteNames.settings, builder: (_, _) => const SettingsView()),
     GoRoute(
       path: RouteNames.profileBlobber,
-      builder: (context, state) => const BlobberCmsView(),
+      builder: (_, _) => const BlobberFormView(),
     ),
     GoRoute(
       path: RouteNames.profileBlobberAssociate,
-      builder: (context, state) => const BlobberAssociateView(),
+      builder: (_, _) => const BlobberLinkView(),
     ),
     GoRoute(
-      path: '/whatsapp-export',
-      builder: (context, state) => const WhatsappExportView(),
+      path: RouteNames.whatsappPacks,
+      builder: (_, _) => const WhatsappPacksView(),
     ),
     GoRoute(
-      path: '/settings',
-      redirect: (context, state) => RouteNames.settings,
+      path: RouteNames.collectionWhatsapp,
+      builder: (_, state) => WhatsappPackView(slug: _slug(state)),
     ),
+    GoRoute(path: '/settings', redirect: (_, _) => RouteNames.settings),
   ],
 );
+
+String _slug(GoRouterState state) => state.pathParameters['slug']!;
+
+/// Null after a deep link or restart, when only the path is left.
+T? _extra<T>(GoRouterState state) => state.extra is T ? state.extra as T : null;
+
+/// Create pages open out of the button that was tapped.
+Page<void> _reveal(GoRouterState state, Widget child) =>
+    BlobRevealPage(key: state.pageKey, name: state.name, child: child);

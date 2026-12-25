@@ -5,10 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class AppSettingsState extends Equatable {
-  const AppSettingsState({
-    this.navRailSide = NavRailSide.right,
-    this.locale,
-  });
+  const AppSettingsState({this.navRailSide = NavRailSide.right, this.locale});
 
   final NavRailSide navRailSide;
 

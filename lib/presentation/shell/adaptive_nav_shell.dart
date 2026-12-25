@@ -1,73 +1,59 @@
-import 'package:blob_flutter/configs/app/global/app_colors.dart';
-import 'package:blob_flutter/configs/routes/route_names.dart';
+import 'package:blob_flutter/configs/app/extensions/context_x.dart';
 import 'package:blob_flutter/configs/utils/xutils.dart';
 import 'package:blob_flutter/data/repositories/preferences/shared_prefs.dart';
-import 'package:blob_flutter/gen/assets.gen.dart';
 import 'package:blob_flutter/logic/app_settings/app_settings_cubit.dart';
-import 'package:blob_flutter/logic/home/home_navigation_cubit.dart';
+import 'package:blob_flutter/presentation/widgets/app_icon.dart';
+import 'package:blob_flutter/presentation/widgets/liquid.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+/// Bottom bar in portrait, side rail in landscape.
 class AdaptiveNavShell extends StatelessWidget {
-  const AdaptiveNavShell({super.key, required this.child});
+  const AdaptiveNavShell({super.key, required this.shell});
 
-  final Widget child;
-
-  static const _tabs = <({HomeTab tab, String route, String label})>[
-    (tab: HomeTab.stickers, route: RouteNames.stickers, label: 'Stickers'),
-    (tab: HomeTab.blobbers, route: RouteNames.blobbers, label: 'Blobbers'),
-    (tab: HomeTab.prints, route: RouteNames.prints, label: 'Prints'),
-    (
-      tab: HomeTab.collections,
-      route: RouteNames.collections,
-      label: 'Collections',
-    ),
-    (tab: HomeTab.search, route: RouteNames.search, label: 'Search'),
-  ];
-
-  static SvgGenImage _icon(HomeTab tab) => switch (tab) {
-        HomeTab.stickers => Assets.svgs.lucide.stickyNote,
-        HomeTab.blobbers => Assets.svgs.lucide.user,
-        HomeTab.prints => Assets.svgs.lucide.printer,
-        HomeTab.collections => Assets.svgs.lucide.layers,
-        HomeTab.search => Assets.svgs.lucide.search,
-      };
-
-  static int indexForLocation(String location) {
-    for (var i = 0; i < _tabs.length; i++) {
-      final route = _tabs[i].route;
-      if (location == route || location.startsWith('$route/')) return i;
-    }
-    return 0;
-  }
-
-  void _onSelect(BuildContext context, int index) {
-    context.read<HomeNavigationCubit>().selectTab(index);
-    context.go(_tabs[index].route);
-  }
+  final StatefulNavigationShell shell;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final icons = Assets.svgs.lucide;
     final landscape = XUtils.isLandscape(context);
-    // Derive from route — never mutate Cubit inside pageBuilder (duplicate keys).
-    final location = GoRouterState.of(context).matchedLocation;
-    final index = indexForLocation(location);
+    final items = [
+      for (final (i, (icon, label)) in [
+        (icons.stickyNote, l10n.stickers),
+        (icons.user, l10n.blobbers),
+        (icons.printer, l10n.prints),
+        (icons.layers, l10n.collections),
+        (icons.search, l10n.search),
+      ].indexed)
+        _NavItem(
+          icon: icon,
+          label: label,
+          selected: shell.currentIndex == i,
+          // Tapping the current tab goes back to its start.
+          onTap: () =>
+              shell.goBranch(i, initialLocation: i == shell.currentIndex),
+        ),
+    ];
 
     if (!landscape) {
       return Scaffold(
-        body: child,
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: index,
-          onDestinationSelected: (i) => _onSelect(context, i),
-          destinations: [
-            for (final t in _tabs)
-              NavigationDestination(
-                icon: _NavIcon(asset: _icon(t.tab)),
-                selectedIcon: _NavIcon(asset: _icon(t.tab), selected: true),
-                label: t.label,
-              ),
-          ],
+        body: shell,
+        bottomNavigationBar: DecoratedBox(
+          decoration: BoxDecoration(
+            color: context.blob.paper,
+            border: Border(top: BorderSide(color: context.blob.divider)),
+          ),
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              4,
+              6,
+              4,
+              6 + MediaQuery.paddingOf(context).bottom,
+            ),
+            child: _Tabs(index: shell.currentIndex, items: items),
+          ),
         ),
       );
     }
@@ -75,26 +61,51 @@ class AdaptiveNavShell extends StatelessWidget {
     return BlocSelector<AppSettingsCubit, AppSettingsState, NavRailSide>(
       selector: (s) => s.navRailSide,
       builder: (context, side) {
-        final rail = NavigationRail(
-          selectedIndex: index,
-          onDestinationSelected: (i) => _onSelect(context, i),
-          labelType: NavigationRailLabelType.all,
-          destinations: [
-            for (final t in _tabs)
-              NavigationRailDestination(
-                icon: _NavIcon(asset: _icon(t.tab)),
-                selectedIcon: _NavIcon(asset: _icon(t.tab), selected: true),
-                label: Text(t.label),
+        final left = side == NavRailSide.left;
+        final pad = MediaQuery.paddingOf(context);
+        final rail = Container(
+          width: 92 + (left ? pad.left : pad.right),
+          padding: EdgeInsets.only(
+            left: left ? pad.left : 0,
+            right: left ? 0 : pad.right,
+            top: pad.top,
+            bottom: pad.bottom,
+          ),
+          decoration: BoxDecoration(
+            border: Border(
+              left: left
+                  ? BorderSide.none
+                  : BorderSide(color: context.blob.divider),
+              right: left
+                  ? BorderSide(color: context.blob.divider)
+                  : BorderSide.none,
+            ),
+          ),
+          child: Center(
+            child: SingleChildScrollView(
+              child: _Tabs(
+                index: shell.currentIndex,
+                items: items,
+                vertical: true,
               ),
-          ],
+            ),
+          ),
         );
-
         return Scaffold(
           body: Row(
+            // "Left" means left, in either reading direction.
+            textDirection: TextDirection.ltr,
             children: [
-              if (side == NavRailSide.left) rail,
-              Expanded(child: child),
-              if (side == NavRailSide.right) rail,
+              if (left) rail,
+              Expanded(
+                child: MediaQuery.removePadding(
+                  context: context,
+                  removeLeft: left,
+                  removeRight: !left,
+                  child: shell,
+                ),
+              ),
+              if (!left) rail,
             ],
           ),
         );
@@ -103,19 +114,117 @@ class AdaptiveNavShell extends StatelessWidget {
   }
 }
 
-class _NavIcon extends StatelessWidget {
-  const _NavIcon({required this.asset, this.selected = false});
+/// The tabs, with one drop that pours to the current one. The gradient spans
+/// the bar, so the drop changes colour on its way.
+class _Tabs extends StatelessWidget {
+  const _Tabs({
+    required this.index,
+    required this.items,
+    this.vertical = false,
+  });
 
-  final SvgGenImage asset;
+  static const _blob = Size(54, 34);
+  static const _rowHeight = 68.0;
+
+  final int index;
+  final List<Widget> items;
+  final bool vertical;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final rtl = Directionality.of(context) == TextDirection.rtl;
+      final slot = vertical
+          ? Size(box.maxWidth, _rowHeight)
+          : Size(box.maxWidth / items.length, _rowHeight);
+      final size = vertical
+          ? Size(box.maxWidth, _rowHeight * items.length)
+          : Size(box.maxWidth, _rowHeight);
+      final at = !vertical && rtl ? items.length - 1 - index : index;
+      final center = vertical
+          ? Offset(slot.width / 2, (at + .5) * _rowHeight)
+          : Offset((at + .5) * slot.width, 0);
+      return SizedBox.fromSize(
+        size: size,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: LiquidMarker(
+                size: size,
+                target: Rect.fromLTWH(
+                  center.dx - _blob.width / 2,
+                  (vertical ? at * _rowHeight : 0) + 4,
+                  _blob.width,
+                  _blob.height,
+                ),
+              ),
+            ),
+            Flex(
+              direction: vertical ? Axis.vertical : Axis.horizontal,
+              children: [
+                for (final i in items) SizedBox.fromSize(size: slot, child: i),
+              ],
+            ),
+          ],
+        ),
+      );
+    },
+  );
+}
+
+class _NavItem extends StatelessWidget {
+  const _NavItem({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final SvgGenImage icon;
+  final String label;
   final bool selected;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? AppColors.accentPink : AppColors.inactiveLight;
-    return asset.svg(
-      width: 22,
-      height: 22,
-      colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+    final t = context.blob;
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        selected: selected,
+        child: InkResponse(
+          onTap: onTap,
+          radius: 44,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(
+                  height: 34,
+                  child: Center(
+                    child: AppIcon(
+                      icon,
+                      color: selected ? BlobTokens.onGradient : t.secondary,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textScaler: MediaQuery.textScalerOf(context)
+                      .clamp(maxScaleFactor: 1.25),
+                  style: context.text.labelSmall!.copyWith(
+                    color: selected ? t.ink : t.secondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

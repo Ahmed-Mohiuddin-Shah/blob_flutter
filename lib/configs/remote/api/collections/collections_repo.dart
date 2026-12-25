@@ -1,118 +1,114 @@
+import 'package:blob_flutter/configs/remote/api/api_call.dart';
 import 'package:blob_flutter/configs/remote/api/api_configs.dart';
-import 'package:blob_flutter/configs/remote/api/api_error.dart';
 import 'package:blob_flutter/configs/remote/api/api_parse.dart';
 import 'package:blob_flutter/data/models/collections/collection_model.dart';
 import 'package:blob_flutter/data/models/common/cursor_page.dart';
+import 'package:blob_flutter/data/models/common/subject_type.dart';
+import 'package:blob_flutter/data/models/prints/print_models.dart';
 import 'package:dio/dio.dart';
 
 abstract final class CollectionsRepo {
-  static final _public = ApiManagerPublic.instance.apiConfigs;
-  static final _auth = ApiManager.instance.apiConfigs;
-
-  static Future<({CursorPage<CollectionModel>? data, ApiError? error})> list({
+  static Future<ApiResult<CursorPage<CollectionModel>>> list({
+    String? q,
     String? cursor,
-  }) async {
-    try {
-      final res = await _public.dioAdapter.get(
-        '/api/collections',
-        queryParameters: {'cursor': ?cursor},
-      );
-      return (
-        data: ApiParse.cursorPage(res.data, CollectionModel.fromJson),
-        error: null,
-      );
-    } on DioException catch (e) {
-      return (data: null, error: _err(e));
-    } catch (e) {
-      return (data: null, error: ApiError(message: e.toString()));
-    }
-  }
-
-  static Future<({CollectionModel? data, ApiError? error})> get(
-    String slug,
-  ) async {
-    try {
-      final res = await _public.dioAdapter.get('/api/collections/$slug');
-      return (
-        data: CollectionModel.fromJson(
-          Map<String, dynamic>.from(res.data as Map),
-        ),
-        error: null,
-      );
-    } on DioException catch (e) {
-      return (data: null, error: _err(e));
-    } catch (e) {
-      return (data: null, error: ApiError(message: e.toString()));
-    }
-  }
-
-  static Future<({CollectionModel? data, ApiError? error})> create({
-    required String title,
-  }) async {
-    try {
-      final res = await _auth.dioAdapter.post(
-        '/api/collections',
-        data: {'title': title},
-      );
-      return (
-        data: CollectionModel.fromJson(
-          Map<String, dynamic>.from(res.data as Map),
-        ),
-        error: null,
-      );
-    } on DioException catch (e) {
-      return (data: null, error: _err(e));
-    } catch (e) {
-      return (data: null, error: ApiError(message: e.toString()));
-    }
-  }
-
-  static Future<({ApiError? error})> addSticker(
-    String slug,
-    String stickerId,
-  ) async {
-    try {
-      await _auth.dioAdapter.post(
-        '/api/collections/$slug/stickers',
-        data: {'stickerId': stickerId},
-      );
-      return (error: null);
-    } on DioException catch (e) {
-      return (error: _err(e));
-    } catch (e) {
-      return (error: ApiError(message: e.toString()));
-    }
-  }
-
-  static Future<({ApiError? error})> removeSticker(
-    String slug,
-    String stickerId,
-  ) async {
-    try {
-      await _auth.dioAdapter.delete(
-        '/api/collections/$slug/stickers/$stickerId',
-      );
-      return (error: null);
-    } on DioException catch (e) {
-      return (error: _err(e));
-    } catch (e) {
-      return (error: ApiError(message: e.toString()));
-    }
-  }
-
-  static Future<({ApiError? error})> toPack(String slug) async {
-    try {
-      await _auth.dioAdapter.post('/api/collections/$slug/pack');
-      return (error: null);
-    } on DioException catch (e) {
-      return (error: _err(e));
-    } catch (e) {
-      return (error: ApiError(message: e.toString()));
-    }
-  }
-
-  static ApiError _err(DioException e) => ApiError(
-    message: e.message ?? 'request failed',
-    statusCode: e.response?.statusCode,
+  }) => ApiCall.get(
+    '/api/collections',
+    (body) => ApiParse.cursorPage(body, CollectionModel.fromJson),
+    query: {if (q != null && q.isNotEmpty) 'q': q, 'cursor': ?cursor},
   );
+
+  /// The user's collections, plus the ids of those that already hold [id].
+  static Future<
+    ApiResult<({List<CollectionModel> collections, Set<String> holding})>
+  >
+  mine({SubjectType? containsType, String? containsId}) =>
+      ApiCall.run((dio) async {
+        final all = <CollectionModel>[];
+        final holding = <String>{};
+        String? cursor;
+        do {
+          final res = await dio.get<dynamic>(
+            '/api/collections',
+            queryParameters: {
+              'mine': '1',
+              'containsType': ?containsType?.api,
+              'containsId': ?containsId,
+              'cursor': ?cursor,
+            },
+          );
+          final page = ApiParse.cursorPage(res.data, CollectionModel.fromJson);
+          all.addAll(page.items);
+          final ids = ApiCall.asMap(res.data)['memberCollectionIds'];
+          if (ids is List) holding.addAll(ids.map((e) => '$e'));
+          cursor = page.hasMore ? page.nextCursor : null;
+        } while (cursor != null);
+        return (collections: all, holding: holding);
+      });
+
+  static Future<ApiResult<CollectionModel>> get(String slug) => ApiCall.get(
+    '/api/collections/$slug',
+    (body) => CollectionModel.fromJson(ApiCall.asMap(body)),
+  );
+
+  static Future<ApiResult<CollectionModel>> create({
+    required String name,
+    String description = '',
+    List<String> tags = const [],
+    String? stickerId,
+  }) => ApiCall.run((dio) async {
+    final res = await dio.post<dynamic>(
+      '/api/collections',
+      data: {
+        'name': name,
+        'description': description,
+        'tags': tags.join(','),
+        'stickerId': ?stickerId,
+      },
+    );
+    return CollectionModel.fromJson(ApiCall.asMap(res.data));
+  });
+
+  static Future<ApiResult<void>> update(
+    String slug, {
+    required String name,
+    required String description,
+    required List<String> tags,
+  }) => ApiCall.run((dio) async {
+    await dio.patch<dynamic>(
+      '/api/collections/$slug',
+      data: {'name': name, 'description': description, 'tags': tags.join(',')},
+    );
+  });
+
+  static Future<ApiResult<void>> addItem(
+    String slug,
+    SubjectType type,
+    String id,
+  ) => ApiCall.run((dio) async {
+    await dio.post<dynamic>(
+      '/api/collections/$slug/stickers',
+      data: {'subjectType': type.api, 'subjectId': id},
+    );
+  });
+
+  static Future<ApiResult<void>> removeItem(
+    String slug,
+    SubjectType type,
+    String id,
+  ) => ApiCall.run((dio) async {
+    await dio.delete<dynamic>(
+      '/api/collections/$slug/stickers/$id',
+      queryParameters: {'subjectType': type.api},
+    );
+  });
+
+  /// Needs at least two sheets in the collection.
+  static Future<ApiResult<PrintModel>> makePack(String slug) =>
+      ApiCall.run((dio) async {
+        final res = await dio.post<dynamic>(
+          '/api/collections/$slug/pack',
+          options: Options(receiveTimeout: ApiManager.longTimeout),
+        );
+        return PrintModel.fromJson(PrintKind.pack, ApiCall.asMap(res.data));
+      });
 }

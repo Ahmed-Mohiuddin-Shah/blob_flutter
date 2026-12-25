@@ -33,4 +33,31 @@ void main() {
       RouteNames.settings,
     );
   });
+
+  test('web pages that have another place here', () {
+    const links = {
+      '/profile/pending': '/profile/uploads?status=pending_review',
+      '/profile/edits': '/profile/uploads?status=needs_edit',
+      '/stickers/a-b/claim': '/stickers/a-b/claim',
+      '/collections/mine/edit': '/collections/mine/edit',
+      '/collections/mine/whatsapp': '/collections/mine/whatsapp',
+      '/stickers?category=memes': '/stickers?category=memes',
+      '/prints/sheets/7': '/prints/sheets/7',
+      '/blobbers/id/10': '/blobbers/id/10',
+      // Signed out: the sticker instead of its editor.
+      '/stickers/a-b/remix': '/stickers/a-b',
+      '/stickers/a-b/compose': '/stickers/a-b',
+      '/auth/login': '/profile',
+      '/nothing/like/this': RouteNames.home,
+    };
+    links.forEach(
+      (web, app) => expect(
+        DeepLinkMapper.toAppLocation(
+          Uri.parse('https://blob.mamajees.com$web'),
+        ),
+        app,
+        reason: web,
+      ),
+    );
+  });
 }

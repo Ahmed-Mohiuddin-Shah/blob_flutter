@@ -93,6 +93,10 @@ Hover/focus only (no noise), plus required busy state:
 
 Always [blobatar](https://blobatar.dev/) from `username` (`animate="hover"`). Never render Zitadel `picture` / profile image URLs.
 
+## Flutter app
+
+The app takes the Zune side further than the site. Where they differ, `DESIGN.md` wins for the app: Selawik instead of Segoe UI (licence), no eyebrows, 104px titles that run off the edge, black labels on the gradient, a darker pink for small text and a separate error red.
+
 ## Do not
 
 - shadcn / generic dashboard kits unless explicitly requested

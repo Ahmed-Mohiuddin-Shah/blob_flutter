@@ -9,15 +9,9 @@ part of 'me_model.dart';
 MeModel _$MeModelFromJson(Map<String, dynamic> json) => MeModel(
   id: json['id'] as String,
   username: json['username'] as String?,
+  displayName: json['displayName'] as String?,
+  email: json['email'] as String?,
   role: json['role'] as String?,
   accountStatus: json['accountStatus'] as String?,
   appGroup: json['appGroup'] as String?,
 );
-
-Map<String, dynamic> _$MeModelToJson(MeModel instance) => <String, dynamic>{
-  'id': instance.id,
-  'username': instance.username,
-  'role': instance.role,
-  'accountStatus': instance.accountStatus,
-  'appGroup': instance.appGroup,
-};

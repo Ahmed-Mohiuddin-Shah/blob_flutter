@@ -33,6 +33,28 @@ class $WhatsappPackDraftsTable extends WhatsappPackDrafts
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _collectionIdMeta = const VerificationMeta(
+    'collectionId',
+  );
+  @override
+  late final GeneratedColumn<String> collectionId = GeneratedColumn<String>(
+    'collection_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _collectionSlugMeta = const VerificationMeta(
+    'collectionSlug',
+  );
+  @override
+  late final GeneratedColumn<String> collectionSlug = GeneratedColumn<String>(
+    'collection_slug',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _nameMeta = const VerificationMeta('name');
   @override
   late final GeneratedColumn<String> name = GeneratedColumn<String>(
@@ -95,6 +117,8 @@ class $WhatsappPackDraftsTable extends WhatsappPackDrafts
   List<GeneratedColumn> get $columns => [
     id,
     identifier,
+    collectionId,
+    collectionSlug,
     name,
     publisher,
     trayPath,
@@ -123,6 +147,24 @@ class $WhatsappPackDraftsTable extends WhatsappPackDrafts
       );
     } else if (isInserting) {
       context.missing(_identifierMeta);
+    }
+    if (data.containsKey('collection_id')) {
+      context.handle(
+        _collectionIdMeta,
+        collectionId.isAcceptableOrUnknown(
+          data['collection_id']!,
+          _collectionIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('collection_slug')) {
+      context.handle(
+        _collectionSlugMeta,
+        collectionSlug.isAcceptableOrUnknown(
+          data['collection_slug']!,
+          _collectionSlugMeta,
+        ),
+      );
     }
     if (data.containsKey('name')) {
       context.handle(
@@ -175,6 +217,14 @@ class $WhatsappPackDraftsTable extends WhatsappPackDrafts
         DriftSqlType.string,
         data['${effectivePrefix}identifier'],
       )!,
+      collectionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}collection_id'],
+      ),
+      collectionSlug: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}collection_slug'],
+      ),
       name: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}name'],
@@ -208,6 +258,10 @@ class WhatsappPackDraft extends DataClass
     implements Insertable<WhatsappPackDraft> {
   final int id;
   final String identifier;
+
+  /// Null for packs from before they were made of collections.
+  final String? collectionId;
+  final String? collectionSlug;
   final String name;
   final String publisher;
   final String? trayPath;
@@ -216,6 +270,8 @@ class WhatsappPackDraft extends DataClass
   const WhatsappPackDraft({
     required this.id,
     required this.identifier,
+    this.collectionId,
+    this.collectionSlug,
     required this.name,
     required this.publisher,
     this.trayPath,
@@ -227,6 +283,12 @@ class WhatsappPackDraft extends DataClass
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
     map['identifier'] = Variable<String>(identifier);
+    if (!nullToAbsent || collectionId != null) {
+      map['collection_id'] = Variable<String>(collectionId);
+    }
+    if (!nullToAbsent || collectionSlug != null) {
+      map['collection_slug'] = Variable<String>(collectionSlug);
+    }
     map['name'] = Variable<String>(name);
     map['publisher'] = Variable<String>(publisher);
     if (!nullToAbsent || trayPath != null) {
@@ -241,6 +303,12 @@ class WhatsappPackDraft extends DataClass
     return WhatsappPackDraftsCompanion(
       id: Value(id),
       identifier: Value(identifier),
+      collectionId: collectionId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(collectionId),
+      collectionSlug: collectionSlug == null && nullToAbsent
+          ? const Value.absent()
+          : Value(collectionSlug),
       name: Value(name),
       publisher: Value(publisher),
       trayPath: trayPath == null && nullToAbsent
@@ -259,6 +327,8 @@ class WhatsappPackDraft extends DataClass
     return WhatsappPackDraft(
       id: serializer.fromJson<int>(json['id']),
       identifier: serializer.fromJson<String>(json['identifier']),
+      collectionId: serializer.fromJson<String?>(json['collectionId']),
+      collectionSlug: serializer.fromJson<String?>(json['collectionSlug']),
       name: serializer.fromJson<String>(json['name']),
       publisher: serializer.fromJson<String>(json['publisher']),
       trayPath: serializer.fromJson<String?>(json['trayPath']),
@@ -272,6 +342,8 @@ class WhatsappPackDraft extends DataClass
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
       'identifier': serializer.toJson<String>(identifier),
+      'collectionId': serializer.toJson<String?>(collectionId),
+      'collectionSlug': serializer.toJson<String?>(collectionSlug),
       'name': serializer.toJson<String>(name),
       'publisher': serializer.toJson<String>(publisher),
       'trayPath': serializer.toJson<String?>(trayPath),
@@ -283,6 +355,8 @@ class WhatsappPackDraft extends DataClass
   WhatsappPackDraft copyWith({
     int? id,
     String? identifier,
+    Value<String?> collectionId = const Value.absent(),
+    Value<String?> collectionSlug = const Value.absent(),
     String? name,
     String? publisher,
     Value<String?> trayPath = const Value.absent(),
@@ -291,6 +365,10 @@ class WhatsappPackDraft extends DataClass
   }) => WhatsappPackDraft(
     id: id ?? this.id,
     identifier: identifier ?? this.identifier,
+    collectionId: collectionId.present ? collectionId.value : this.collectionId,
+    collectionSlug: collectionSlug.present
+        ? collectionSlug.value
+        : this.collectionSlug,
     name: name ?? this.name,
     publisher: publisher ?? this.publisher,
     trayPath: trayPath.present ? trayPath.value : this.trayPath,
@@ -303,6 +381,12 @@ class WhatsappPackDraft extends DataClass
       identifier: data.identifier.present
           ? data.identifier.value
           : this.identifier,
+      collectionId: data.collectionId.present
+          ? data.collectionId.value
+          : this.collectionId,
+      collectionSlug: data.collectionSlug.present
+          ? data.collectionSlug.value
+          : this.collectionSlug,
       name: data.name.present ? data.name.value : this.name,
       publisher: data.publisher.present ? data.publisher.value : this.publisher,
       trayPath: data.trayPath.present ? data.trayPath.value : this.trayPath,
@@ -316,6 +400,8 @@ class WhatsappPackDraft extends DataClass
     return (StringBuffer('WhatsappPackDraft(')
           ..write('id: $id, ')
           ..write('identifier: $identifier, ')
+          ..write('collectionId: $collectionId, ')
+          ..write('collectionSlug: $collectionSlug, ')
           ..write('name: $name, ')
           ..write('publisher: $publisher, ')
           ..write('trayPath: $trayPath, ')
@@ -329,6 +415,8 @@ class WhatsappPackDraft extends DataClass
   int get hashCode => Object.hash(
     id,
     identifier,
+    collectionId,
+    collectionSlug,
     name,
     publisher,
     trayPath,
@@ -341,6 +429,8 @@ class WhatsappPackDraft extends DataClass
       (other is WhatsappPackDraft &&
           other.id == this.id &&
           other.identifier == this.identifier &&
+          other.collectionId == this.collectionId &&
+          other.collectionSlug == this.collectionSlug &&
           other.name == this.name &&
           other.publisher == this.publisher &&
           other.trayPath == this.trayPath &&
@@ -351,6 +441,8 @@ class WhatsappPackDraft extends DataClass
 class WhatsappPackDraftsCompanion extends UpdateCompanion<WhatsappPackDraft> {
   final Value<int> id;
   final Value<String> identifier;
+  final Value<String?> collectionId;
+  final Value<String?> collectionSlug;
   final Value<String> name;
   final Value<String> publisher;
   final Value<String?> trayPath;
@@ -359,6 +451,8 @@ class WhatsappPackDraftsCompanion extends UpdateCompanion<WhatsappPackDraft> {
   const WhatsappPackDraftsCompanion({
     this.id = const Value.absent(),
     this.identifier = const Value.absent(),
+    this.collectionId = const Value.absent(),
+    this.collectionSlug = const Value.absent(),
     this.name = const Value.absent(),
     this.publisher = const Value.absent(),
     this.trayPath = const Value.absent(),
@@ -368,6 +462,8 @@ class WhatsappPackDraftsCompanion extends UpdateCompanion<WhatsappPackDraft> {
   WhatsappPackDraftsCompanion.insert({
     this.id = const Value.absent(),
     required String identifier,
+    this.collectionId = const Value.absent(),
+    this.collectionSlug = const Value.absent(),
     required String name,
     required String publisher,
     this.trayPath = const Value.absent(),
@@ -379,6 +475,8 @@ class WhatsappPackDraftsCompanion extends UpdateCompanion<WhatsappPackDraft> {
   static Insertable<WhatsappPackDraft> custom({
     Expression<int>? id,
     Expression<String>? identifier,
+    Expression<String>? collectionId,
+    Expression<String>? collectionSlug,
     Expression<String>? name,
     Expression<String>? publisher,
     Expression<String>? trayPath,
@@ -388,6 +486,8 @@ class WhatsappPackDraftsCompanion extends UpdateCompanion<WhatsappPackDraft> {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (identifier != null) 'identifier': identifier,
+      if (collectionId != null) 'collection_id': collectionId,
+      if (collectionSlug != null) 'collection_slug': collectionSlug,
       if (name != null) 'name': name,
       if (publisher != null) 'publisher': publisher,
       if (trayPath != null) 'tray_path': trayPath,
@@ -399,6 +499,8 @@ class WhatsappPackDraftsCompanion extends UpdateCompanion<WhatsappPackDraft> {
   WhatsappPackDraftsCompanion copyWith({
     Value<int>? id,
     Value<String>? identifier,
+    Value<String?>? collectionId,
+    Value<String?>? collectionSlug,
     Value<String>? name,
     Value<String>? publisher,
     Value<String?>? trayPath,
@@ -408,6 +510,8 @@ class WhatsappPackDraftsCompanion extends UpdateCompanion<WhatsappPackDraft> {
     return WhatsappPackDraftsCompanion(
       id: id ?? this.id,
       identifier: identifier ?? this.identifier,
+      collectionId: collectionId ?? this.collectionId,
+      collectionSlug: collectionSlug ?? this.collectionSlug,
       name: name ?? this.name,
       publisher: publisher ?? this.publisher,
       trayPath: trayPath ?? this.trayPath,
@@ -424,6 +528,12 @@ class WhatsappPackDraftsCompanion extends UpdateCompanion<WhatsappPackDraft> {
     }
     if (identifier.present) {
       map['identifier'] = Variable<String>(identifier.value);
+    }
+    if (collectionId.present) {
+      map['collection_id'] = Variable<String>(collectionId.value);
+    }
+    if (collectionSlug.present) {
+      map['collection_slug'] = Variable<String>(collectionSlug.value);
     }
     if (name.present) {
       map['name'] = Variable<String>(name.value);
@@ -448,6 +558,8 @@ class WhatsappPackDraftsCompanion extends UpdateCompanion<WhatsappPackDraft> {
     return (StringBuffer('WhatsappPackDraftsCompanion(')
           ..write('id: $id, ')
           ..write('identifier: $identifier, ')
+          ..write('collectionId: $collectionId, ')
+          ..write('collectionSlug: $collectionSlug, ')
           ..write('name: $name, ')
           ..write('publisher: $publisher, ')
           ..write('trayPath: $trayPath, ')
@@ -530,6 +642,70 @@ class $WhatsappPackStickersTable extends WhatsappPackStickers
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _soundPathMeta = const VerificationMeta(
+    'soundPath',
+  );
+  @override
+  late final GeneratedColumn<String> soundPath = GeneratedColumn<String>(
+    'sound_path',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _trimStartMeta = const VerificationMeta(
+    'trimStart',
+  );
+  @override
+  late final GeneratedColumn<double> trimStart = GeneratedColumn<double>(
+    'trim_start',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _trimLengthMeta = const VerificationMeta(
+    'trimLength',
+  );
+  @override
+  late final GeneratedColumn<double> trimLength = GeneratedColumn<double>(
+    'trim_length',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _withSoundMeta = const VerificationMeta(
+    'withSound',
+  );
+  @override
+  late final GeneratedColumn<bool> withSound = GeneratedColumn<bool>(
+    'with_sound',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("with_sound" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _includedMeta = const VerificationMeta(
+    'included',
+  );
+  @override
+  late final GeneratedColumn<bool> included = GeneratedColumn<bool>(
+    'included',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("included" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -538,6 +714,11 @@ class $WhatsappPackStickersTable extends WhatsappPackStickers
     localPath,
     emoji,
     sortOrder,
+    soundPath,
+    trimStart,
+    trimLength,
+    withSound,
+    included,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -590,6 +771,36 @@ class $WhatsappPackStickersTable extends WhatsappPackStickers
         sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
       );
     }
+    if (data.containsKey('sound_path')) {
+      context.handle(
+        _soundPathMeta,
+        soundPath.isAcceptableOrUnknown(data['sound_path']!, _soundPathMeta),
+      );
+    }
+    if (data.containsKey('trim_start')) {
+      context.handle(
+        _trimStartMeta,
+        trimStart.isAcceptableOrUnknown(data['trim_start']!, _trimStartMeta),
+      );
+    }
+    if (data.containsKey('trim_length')) {
+      context.handle(
+        _trimLengthMeta,
+        trimLength.isAcceptableOrUnknown(data['trim_length']!, _trimLengthMeta),
+      );
+    }
+    if (data.containsKey('with_sound')) {
+      context.handle(
+        _withSoundMeta,
+        withSound.isAcceptableOrUnknown(data['with_sound']!, _withSoundMeta),
+      );
+    }
+    if (data.containsKey('included')) {
+      context.handle(
+        _includedMeta,
+        included.isAcceptableOrUnknown(data['included']!, _includedMeta),
+      );
+    }
     return context;
   }
 
@@ -623,6 +834,26 @@ class $WhatsappPackStickersTable extends WhatsappPackStickers
         DriftSqlType.int,
         data['${effectivePrefix}sort_order'],
       )!,
+      soundPath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sound_path'],
+      ),
+      trimStart: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}trim_start'],
+      )!,
+      trimLength: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}trim_length'],
+      ),
+      withSound: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}with_sound'],
+      )!,
+      included: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}included'],
+      )!,
     );
   }
 
@@ -640,6 +871,15 @@ class WhatsappPackSticker extends DataClass
   final String localPath;
   final String emoji;
   final int sortOrder;
+  final String? soundPath;
+
+  /// Seconds. No length means as much as fits.
+  final double trimStart;
+  final double? trimLength;
+  final bool withSound;
+
+  /// False for a sticker of the collection that was left out.
+  final bool included;
   const WhatsappPackSticker({
     required this.id,
     required this.packId,
@@ -647,6 +887,11 @@ class WhatsappPackSticker extends DataClass
     required this.localPath,
     required this.emoji,
     required this.sortOrder,
+    this.soundPath,
+    required this.trimStart,
+    this.trimLength,
+    required this.withSound,
+    required this.included,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -657,6 +902,15 @@ class WhatsappPackSticker extends DataClass
     map['local_path'] = Variable<String>(localPath);
     map['emoji'] = Variable<String>(emoji);
     map['sort_order'] = Variable<int>(sortOrder);
+    if (!nullToAbsent || soundPath != null) {
+      map['sound_path'] = Variable<String>(soundPath);
+    }
+    map['trim_start'] = Variable<double>(trimStart);
+    if (!nullToAbsent || trimLength != null) {
+      map['trim_length'] = Variable<double>(trimLength);
+    }
+    map['with_sound'] = Variable<bool>(withSound);
+    map['included'] = Variable<bool>(included);
     return map;
   }
 
@@ -668,6 +922,15 @@ class WhatsappPackSticker extends DataClass
       localPath: Value(localPath),
       emoji: Value(emoji),
       sortOrder: Value(sortOrder),
+      soundPath: soundPath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(soundPath),
+      trimStart: Value(trimStart),
+      trimLength: trimLength == null && nullToAbsent
+          ? const Value.absent()
+          : Value(trimLength),
+      withSound: Value(withSound),
+      included: Value(included),
     );
   }
 
@@ -683,6 +946,11 @@ class WhatsappPackSticker extends DataClass
       localPath: serializer.fromJson<String>(json['localPath']),
       emoji: serializer.fromJson<String>(json['emoji']),
       sortOrder: serializer.fromJson<int>(json['sortOrder']),
+      soundPath: serializer.fromJson<String?>(json['soundPath']),
+      trimStart: serializer.fromJson<double>(json['trimStart']),
+      trimLength: serializer.fromJson<double?>(json['trimLength']),
+      withSound: serializer.fromJson<bool>(json['withSound']),
+      included: serializer.fromJson<bool>(json['included']),
     );
   }
   @override
@@ -695,6 +963,11 @@ class WhatsappPackSticker extends DataClass
       'localPath': serializer.toJson<String>(localPath),
       'emoji': serializer.toJson<String>(emoji),
       'sortOrder': serializer.toJson<int>(sortOrder),
+      'soundPath': serializer.toJson<String?>(soundPath),
+      'trimStart': serializer.toJson<double>(trimStart),
+      'trimLength': serializer.toJson<double?>(trimLength),
+      'withSound': serializer.toJson<bool>(withSound),
+      'included': serializer.toJson<bool>(included),
     };
   }
 
@@ -705,6 +978,11 @@ class WhatsappPackSticker extends DataClass
     String? localPath,
     String? emoji,
     int? sortOrder,
+    Value<String?> soundPath = const Value.absent(),
+    double? trimStart,
+    Value<double?> trimLength = const Value.absent(),
+    bool? withSound,
+    bool? included,
   }) => WhatsappPackSticker(
     id: id ?? this.id,
     packId: packId ?? this.packId,
@@ -712,6 +990,11 @@ class WhatsappPackSticker extends DataClass
     localPath: localPath ?? this.localPath,
     emoji: emoji ?? this.emoji,
     sortOrder: sortOrder ?? this.sortOrder,
+    soundPath: soundPath.present ? soundPath.value : this.soundPath,
+    trimStart: trimStart ?? this.trimStart,
+    trimLength: trimLength.present ? trimLength.value : this.trimLength,
+    withSound: withSound ?? this.withSound,
+    included: included ?? this.included,
   );
   WhatsappPackSticker copyWithCompanion(WhatsappPackStickersCompanion data) {
     return WhatsappPackSticker(
@@ -721,6 +1004,13 @@ class WhatsappPackSticker extends DataClass
       localPath: data.localPath.present ? data.localPath.value : this.localPath,
       emoji: data.emoji.present ? data.emoji.value : this.emoji,
       sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+      soundPath: data.soundPath.present ? data.soundPath.value : this.soundPath,
+      trimStart: data.trimStart.present ? data.trimStart.value : this.trimStart,
+      trimLength: data.trimLength.present
+          ? data.trimLength.value
+          : this.trimLength,
+      withSound: data.withSound.present ? data.withSound.value : this.withSound,
+      included: data.included.present ? data.included.value : this.included,
     );
   }
 
@@ -732,14 +1022,30 @@ class WhatsappPackSticker extends DataClass
           ..write('stickerId: $stickerId, ')
           ..write('localPath: $localPath, ')
           ..write('emoji: $emoji, ')
-          ..write('sortOrder: $sortOrder')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('soundPath: $soundPath, ')
+          ..write('trimStart: $trimStart, ')
+          ..write('trimLength: $trimLength, ')
+          ..write('withSound: $withSound, ')
+          ..write('included: $included')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, packId, stickerId, localPath, emoji, sortOrder);
+  int get hashCode => Object.hash(
+    id,
+    packId,
+    stickerId,
+    localPath,
+    emoji,
+    sortOrder,
+    soundPath,
+    trimStart,
+    trimLength,
+    withSound,
+    included,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -749,7 +1055,12 @@ class WhatsappPackSticker extends DataClass
           other.stickerId == this.stickerId &&
           other.localPath == this.localPath &&
           other.emoji == this.emoji &&
-          other.sortOrder == this.sortOrder);
+          other.sortOrder == this.sortOrder &&
+          other.soundPath == this.soundPath &&
+          other.trimStart == this.trimStart &&
+          other.trimLength == this.trimLength &&
+          other.withSound == this.withSound &&
+          other.included == this.included);
 }
 
 class WhatsappPackStickersCompanion
@@ -760,6 +1071,11 @@ class WhatsappPackStickersCompanion
   final Value<String> localPath;
   final Value<String> emoji;
   final Value<int> sortOrder;
+  final Value<String?> soundPath;
+  final Value<double> trimStart;
+  final Value<double?> trimLength;
+  final Value<bool> withSound;
+  final Value<bool> included;
   const WhatsappPackStickersCompanion({
     this.id = const Value.absent(),
     this.packId = const Value.absent(),
@@ -767,6 +1083,11 @@ class WhatsappPackStickersCompanion
     this.localPath = const Value.absent(),
     this.emoji = const Value.absent(),
     this.sortOrder = const Value.absent(),
+    this.soundPath = const Value.absent(),
+    this.trimStart = const Value.absent(),
+    this.trimLength = const Value.absent(),
+    this.withSound = const Value.absent(),
+    this.included = const Value.absent(),
   });
   WhatsappPackStickersCompanion.insert({
     this.id = const Value.absent(),
@@ -775,6 +1096,11 @@ class WhatsappPackStickersCompanion
     required String localPath,
     this.emoji = const Value.absent(),
     this.sortOrder = const Value.absent(),
+    this.soundPath = const Value.absent(),
+    this.trimStart = const Value.absent(),
+    this.trimLength = const Value.absent(),
+    this.withSound = const Value.absent(),
+    this.included = const Value.absent(),
   }) : packId = Value(packId),
        stickerId = Value(stickerId),
        localPath = Value(localPath);
@@ -785,6 +1111,11 @@ class WhatsappPackStickersCompanion
     Expression<String>? localPath,
     Expression<String>? emoji,
     Expression<int>? sortOrder,
+    Expression<String>? soundPath,
+    Expression<double>? trimStart,
+    Expression<double>? trimLength,
+    Expression<bool>? withSound,
+    Expression<bool>? included,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -793,6 +1124,11 @@ class WhatsappPackStickersCompanion
       if (localPath != null) 'local_path': localPath,
       if (emoji != null) 'emoji': emoji,
       if (sortOrder != null) 'sort_order': sortOrder,
+      if (soundPath != null) 'sound_path': soundPath,
+      if (trimStart != null) 'trim_start': trimStart,
+      if (trimLength != null) 'trim_length': trimLength,
+      if (withSound != null) 'with_sound': withSound,
+      if (included != null) 'included': included,
     });
   }
 
@@ -803,6 +1139,11 @@ class WhatsappPackStickersCompanion
     Value<String>? localPath,
     Value<String>? emoji,
     Value<int>? sortOrder,
+    Value<String?>? soundPath,
+    Value<double>? trimStart,
+    Value<double?>? trimLength,
+    Value<bool>? withSound,
+    Value<bool>? included,
   }) {
     return WhatsappPackStickersCompanion(
       id: id ?? this.id,
@@ -811,6 +1152,11 @@ class WhatsappPackStickersCompanion
       localPath: localPath ?? this.localPath,
       emoji: emoji ?? this.emoji,
       sortOrder: sortOrder ?? this.sortOrder,
+      soundPath: soundPath ?? this.soundPath,
+      trimStart: trimStart ?? this.trimStart,
+      trimLength: trimLength ?? this.trimLength,
+      withSound: withSound ?? this.withSound,
+      included: included ?? this.included,
     );
   }
 
@@ -835,6 +1181,21 @@ class WhatsappPackStickersCompanion
     if (sortOrder.present) {
       map['sort_order'] = Variable<int>(sortOrder.value);
     }
+    if (soundPath.present) {
+      map['sound_path'] = Variable<String>(soundPath.value);
+    }
+    if (trimStart.present) {
+      map['trim_start'] = Variable<double>(trimStart.value);
+    }
+    if (trimLength.present) {
+      map['trim_length'] = Variable<double>(trimLength.value);
+    }
+    if (withSound.present) {
+      map['with_sound'] = Variable<bool>(withSound.value);
+    }
+    if (included.present) {
+      map['included'] = Variable<bool>(included.value);
+    }
     return map;
   }
 
@@ -846,7 +1207,12 @@ class WhatsappPackStickersCompanion
           ..write('stickerId: $stickerId, ')
           ..write('localPath: $localPath, ')
           ..write('emoji: $emoji, ')
-          ..write('sortOrder: $sortOrder')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('soundPath: $soundPath, ')
+          ..write('trimStart: $trimStart, ')
+          ..write('trimLength: $trimLength, ')
+          ..write('withSound: $withSound, ')
+          ..write('included: $included')
           ..write(')'))
         .toString();
   }
@@ -873,6 +1239,8 @@ typedef $$WhatsappPackDraftsTableCreateCompanionBuilder =
     WhatsappPackDraftsCompanion Function({
       Value<int> id,
       required String identifier,
+      Value<String?> collectionId,
+      Value<String?> collectionSlug,
       required String name,
       required String publisher,
       Value<String?> trayPath,
@@ -883,6 +1251,8 @@ typedef $$WhatsappPackDraftsTableUpdateCompanionBuilder =
     WhatsappPackDraftsCompanion Function({
       Value<int> id,
       Value<String> identifier,
+      Value<String?> collectionId,
+      Value<String?> collectionSlug,
       Value<String> name,
       Value<String> publisher,
       Value<String?> trayPath,
@@ -906,6 +1276,16 @@ class $$WhatsappPackDraftsTableFilterComposer
 
   ColumnFilters<String> get identifier => $composableBuilder(
     column: $table.identifier,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get collectionId => $composableBuilder(
+    column: $table.collectionId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get collectionSlug => $composableBuilder(
+    column: $table.collectionSlug,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -954,6 +1334,16 @@ class $$WhatsappPackDraftsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get collectionId => $composableBuilder(
+    column: $table.collectionId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get collectionSlug => $composableBuilder(
+    column: $table.collectionSlug,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get name => $composableBuilder(
     column: $table.name,
     builder: (column) => ColumnOrderings(column),
@@ -994,6 +1384,16 @@ class $$WhatsappPackDraftsTableAnnotationComposer
 
   GeneratedColumn<String> get identifier => $composableBuilder(
     column: $table.identifier,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get collectionId => $composableBuilder(
+    column: $table.collectionId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get collectionSlug => $composableBuilder(
+    column: $table.collectionSlug,
     builder: (column) => column,
   );
 
@@ -1055,6 +1455,8 @@ class $$WhatsappPackDraftsTableTableManager
               ({
                 Value<int> id = const Value.absent(),
                 Value<String> identifier = const Value.absent(),
+                Value<String?> collectionId = const Value.absent(),
+                Value<String?> collectionSlug = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<String> publisher = const Value.absent(),
                 Value<String?> trayPath = const Value.absent(),
@@ -1063,6 +1465,8 @@ class $$WhatsappPackDraftsTableTableManager
               }) => WhatsappPackDraftsCompanion(
                 id: id,
                 identifier: identifier,
+                collectionId: collectionId,
+                collectionSlug: collectionSlug,
                 name: name,
                 publisher: publisher,
                 trayPath: trayPath,
@@ -1073,6 +1477,8 @@ class $$WhatsappPackDraftsTableTableManager
               ({
                 Value<int> id = const Value.absent(),
                 required String identifier,
+                Value<String?> collectionId = const Value.absent(),
+                Value<String?> collectionSlug = const Value.absent(),
                 required String name,
                 required String publisher,
                 Value<String?> trayPath = const Value.absent(),
@@ -1081,6 +1487,8 @@ class $$WhatsappPackDraftsTableTableManager
               }) => WhatsappPackDraftsCompanion.insert(
                 id: id,
                 identifier: identifier,
+                collectionId: collectionId,
+                collectionSlug: collectionSlug,
                 name: name,
                 publisher: publisher,
                 trayPath: trayPath,
@@ -1124,6 +1532,11 @@ typedef $$WhatsappPackStickersTableCreateCompanionBuilder =
       required String localPath,
       Value<String> emoji,
       Value<int> sortOrder,
+      Value<String?> soundPath,
+      Value<double> trimStart,
+      Value<double?> trimLength,
+      Value<bool> withSound,
+      Value<bool> included,
     });
 typedef $$WhatsappPackStickersTableUpdateCompanionBuilder =
     WhatsappPackStickersCompanion Function({
@@ -1133,6 +1546,11 @@ typedef $$WhatsappPackStickersTableUpdateCompanionBuilder =
       Value<String> localPath,
       Value<String> emoji,
       Value<int> sortOrder,
+      Value<String?> soundPath,
+      Value<double> trimStart,
+      Value<double?> trimLength,
+      Value<bool> withSound,
+      Value<bool> included,
     });
 
 class $$WhatsappPackStickersTableFilterComposer
@@ -1171,6 +1589,31 @@ class $$WhatsappPackStickersTableFilterComposer
 
   ColumnFilters<int> get sortOrder => $composableBuilder(
     column: $table.sortOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get soundPath => $composableBuilder(
+    column: $table.soundPath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get trimStart => $composableBuilder(
+    column: $table.trimStart,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get trimLength => $composableBuilder(
+    column: $table.trimLength,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get withSound => $composableBuilder(
+    column: $table.withSound,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get included => $composableBuilder(
+    column: $table.included,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -1213,6 +1656,31 @@ class $$WhatsappPackStickersTableOrderingComposer
     column: $table.sortOrder,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get soundPath => $composableBuilder(
+    column: $table.soundPath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get trimStart => $composableBuilder(
+    column: $table.trimStart,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get trimLength => $composableBuilder(
+    column: $table.trimLength,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get withSound => $composableBuilder(
+    column: $table.withSound,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get included => $composableBuilder(
+    column: $table.included,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$WhatsappPackStickersTableAnnotationComposer
@@ -1241,6 +1709,23 @@ class $$WhatsappPackStickersTableAnnotationComposer
 
   GeneratedColumn<int> get sortOrder =>
       $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
+  GeneratedColumn<String> get soundPath =>
+      $composableBuilder(column: $table.soundPath, builder: (column) => column);
+
+  GeneratedColumn<double> get trimStart =>
+      $composableBuilder(column: $table.trimStart, builder: (column) => column);
+
+  GeneratedColumn<double> get trimLength => $composableBuilder(
+    column: $table.trimLength,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get withSound =>
+      $composableBuilder(column: $table.withSound, builder: (column) => column);
+
+  GeneratedColumn<bool> get included =>
+      $composableBuilder(column: $table.included, builder: (column) => column);
 }
 
 class $$WhatsappPackStickersTableTableManager
@@ -1292,6 +1777,11 @@ class $$WhatsappPackStickersTableTableManager
                 Value<String> localPath = const Value.absent(),
                 Value<String> emoji = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
+                Value<String?> soundPath = const Value.absent(),
+                Value<double> trimStart = const Value.absent(),
+                Value<double?> trimLength = const Value.absent(),
+                Value<bool> withSound = const Value.absent(),
+                Value<bool> included = const Value.absent(),
               }) => WhatsappPackStickersCompanion(
                 id: id,
                 packId: packId,
@@ -1299,6 +1789,11 @@ class $$WhatsappPackStickersTableTableManager
                 localPath: localPath,
                 emoji: emoji,
                 sortOrder: sortOrder,
+                soundPath: soundPath,
+                trimStart: trimStart,
+                trimLength: trimLength,
+                withSound: withSound,
+                included: included,
               ),
           createCompanionCallback:
               ({
@@ -1308,6 +1803,11 @@ class $$WhatsappPackStickersTableTableManager
                 required String localPath,
                 Value<String> emoji = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
+                Value<String?> soundPath = const Value.absent(),
+                Value<double> trimStart = const Value.absent(),
+                Value<double?> trimLength = const Value.absent(),
+                Value<bool> withSound = const Value.absent(),
+                Value<bool> included = const Value.absent(),
               }) => WhatsappPackStickersCompanion.insert(
                 id: id,
                 packId: packId,
@@ -1315,6 +1815,11 @@ class $$WhatsappPackStickersTableTableManager
                 localPath: localPath,
                 emoji: emoji,
                 sortOrder: sortOrder,
+                soundPath: soundPath,
+                trimStart: trimStart,
+                trimLength: trimLength,
+                withSound: withSound,
+                included: included,
               ),
           withReferenceMapper: (p0) => p0
               .map((e) => (e.readTable(table), BaseReferences(db, table, e)))

@@ -18,6 +18,8 @@ import java.util.List;
 
 class StickerPackValidator {
     private static final int STICKER_FILE_SIZE_LIMIT_KB = 100;
+    private static final int ANIMATED_STICKER_FILE_SIZE_LIMIT_KB = 500;
+    private static final int SOUND_FILE_SIZE_LIMIT_KB = 256;
     static final int EMOJI_MAX_LIMIT = 3;
     private static final int EMOJI_MIN_LIMIT = 1;
     private static final int IMAGE_HEIGHT = 512;
@@ -25,7 +27,7 @@ class StickerPackValidator {
     private static final int STICKER_SIZE_MIN = 3;
     private static final int STICKER_SIZE_MAX = 30;
     private static final int CHAR_COUNT_MAX = 128;
-    private static final long ONE_KIBIBYTE = 8 * 1024;
+    private static final long ONE_KIBIBYTE = 1024;
     private static final int TRAY_IMAGE_FILE_SIZE_MAX_KB = 50;
     private static final int TRAY_IMAGE_DIMENSION_MIN = 24;
     private static final int TRAY_IMAGE_DIMENSION_MAX = 512;
@@ -105,11 +107,11 @@ class StickerPackValidator {
             throw new InvalidPackException(InvalidPackException.OUTSIDE_ALLOWABLE_RANGE,"sticker pack sticker count should be between 3 to 30 inclusive, it currently has " + stickers.size() + ", sticker pack identifier:" + stickerPack.identifier);
         }
         for (final Sticker sticker : stickers) {
-            validateSticker(context, stickerPack.identifier, sticker);
+            validateSticker(context, stickerPack.identifier, sticker, stickerPack.animatedStickerPack);
         }
     }
 
-    private static void validateSticker(@NonNull Context context, @NonNull final String identifier, @NonNull final Sticker sticker) throws InvalidPackException {
+    private static void validateSticker(@NonNull Context context, @NonNull final String identifier, @NonNull final Sticker sticker, boolean animated) throws InvalidPackException {
         if (sticker.emojis.size() > EMOJI_MAX_LIMIT) {
             throw new InvalidPackException(InvalidPackException.TOO_MANY_EMOJIS,"emoji count exceed limit, sticker pack identifier:" + identifier + ", filename:" + sticker.imageFileName);
         }
@@ -119,14 +121,40 @@ class StickerPackValidator {
         if (TextUtils.isEmpty(sticker.imageFileName)) {
             throw new InvalidPackException(InvalidPackException.EMPTY_STRING,"no file path for sticker, sticker pack identifier:" + identifier);
         }
-        validateStickerFile(context, identifier, sticker.imageFileName);
+        validateStickerFile(context, identifier, sticker.imageFileName, animated);
+        if (sticker.soundFileName != null) {
+            validateSoundFile(context, identifier, sticker.soundFileName);
+        }
     }
 
-    private static void validateStickerFile(@NonNull Context context, @NonNull String identifier, @NonNull final String fileName) throws InvalidPackException {
+    /** WhatsApp turns down the whole pack over one bad sound. */
+    private static void validateSoundFile(@NonNull Context context, @NonNull String identifier, @NonNull String fileName) throws InvalidPackException {
+        final boolean opus = fileName.endsWith(".opus");
+        if (!opus && !fileName.endsWith(".m4a")) {
+            throw new InvalidPackException(InvalidPackException.OTHER, "sound should be .opus or .m4a: " + fileName);
+        }
+        if (fileName.length() > CHAR_COUNT_MAX || fileName.contains("..") || fileName.contains("/")) {
+            throw new InvalidPackException(InvalidPackException.OTHER, "sound file name is not allowed: " + fileName);
+        }
         try {
             final byte[] bytes = StickerPackLoader.fetchStickerAsset(identifier, fileName, context);
-            if (bytes.length > STICKER_FILE_SIZE_LIMIT_KB * ONE_KIBIBYTE) {
-                throw new InvalidPackException(InvalidPackException.IMAGE_TOO_BIG,"sticker should be less than " + STICKER_FILE_SIZE_LIMIT_KB + "KB, sticker pack identifier:" + identifier + ", filename:" + fileName);
+            if (bytes.length == 0 || bytes.length > SOUND_FILE_SIZE_LIMIT_KB * ONE_KIBIBYTE) {
+                throw new InvalidPackException(InvalidPackException.OTHER, "sound should be up to " + SOUND_FILE_SIZE_LIMIT_KB + "KB: " + fileName);
+            }
+            if (opus && !(bytes.length > 4 && bytes[0] == 'O' && bytes[1] == 'g' && bytes[2] == 'g' && bytes[3] == 'S')) {
+                throw new InvalidPackException(InvalidPackException.OTHER, "sound is not Ogg Opus: " + fileName);
+            }
+        } catch (IOException e) {
+            throw new InvalidPackException(InvalidPackException.FILE_NOT_FOUND, "cannot open sound file: " + fileName);
+        }
+    }
+
+    private static void validateStickerFile(@NonNull Context context, @NonNull String identifier, @NonNull final String fileName, boolean animated) throws InvalidPackException {
+        final int limit = animated ? ANIMATED_STICKER_FILE_SIZE_LIMIT_KB : STICKER_FILE_SIZE_LIMIT_KB;
+        try {
+            final byte[] bytes = StickerPackLoader.fetchStickerAsset(identifier, fileName, context);
+            if (bytes.length > limit * ONE_KIBIBYTE) {
+                throw new InvalidPackException(InvalidPackException.IMAGE_TOO_BIG,"sticker should be less than " + limit + "KB, sticker pack identifier:" + identifier + ", filename:" + fileName);
             }
             /*try {
                 Bitmap webPImage = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);

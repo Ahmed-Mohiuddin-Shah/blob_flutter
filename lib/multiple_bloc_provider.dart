@@ -11,12 +11,12 @@ class MultipleBlocProviders extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiBlocProvider(
       providers: [
-        BlocProvider(create: (_) => AppGlobals.homeNavigationCubit),
         BlocProvider(create: (_) => AppGlobals.appSettingsCubit),
         BlocProvider(create: (_) => AppGlobals.themeCubit),
         BlocProvider(create: (_) => AppGlobals.appVersionCubit),
         BlocProvider(create: (_) => AppGlobals.authCubit),
         BlocProvider(create: (_) => AppGlobals.meCubit),
+        BlocProvider(create: (_) => AppGlobals.libraryCubit),
       ],
       child: child,
     );

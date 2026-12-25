@@ -1,30 +1,37 @@
-import 'package:cached_network_image/cached_network_image.dart';
+import 'package:blob_flutter/configs/app/theme/blob_shape.dart';
+import 'package:blob_flutter/configs/app/theme/blob_tokens.dart';
+import 'package:blob_flutter/presentation/widgets/app_image.dart';
+import 'package:blobatar/flutter.dart' as generated;
 import 'package:flutter/material.dart';
 
-/// Blobatar from username — never Zitadel picture URLs.
+/// Avatar in a blob. An uploaded picture wins, then the face generated from
+/// [username], the same one the website draws. Never the identity provider's
+/// picture.
 class Blobatar extends StatelessWidget {
-  const Blobatar({super.key, required this.username, this.size = 72});
+  const Blobatar({
+    super.key,
+    required this.username,
+    this.imageUrl,
+    this.size = 72,
+  });
 
   final String username;
+  final String? imageUrl;
   final double size;
-
-  String get _url {
-    final u = Uri.encodeComponent(username.isEmpty ? 'blob' : username);
-    return 'https://api.blobatar.dev/avatar/$u.svg?size=${size.round()}';
-  }
 
   @override
   Widget build(BuildContext context) {
-    return ClipOval(
-      child: SizedBox(
-        width: size,
-        height: size,
-        child: CachedNetworkImage(
-          imageUrl: _url,
-          fit: BoxFit.cover,
-          errorWidget: (_, _, _) => CircleAvatar(
-            radius: size / 2,
-            child: Text(username.isEmpty ? '?' : username[0].toUpperCase()),
+    final name = username.isEmpty ? 'blob' : username;
+    return ExcludeSemantics(
+      child: SizedBox.square(
+        dimension: size,
+        child: ClipPath(
+          clipper: ShapeBorderClipper(shape: BlobBorder.of(name)),
+          child: ColoredBox(
+            color: context.blob.surfaceHigh,
+            child: imageUrl != null
+                ? AppImage(imageUrl, fit: BoxFit.cover, decodeWidth: size)
+                : generated.Blobatar(name: name, size: size),
           ),
         ),
       ),

@@ -3,4 +3,6 @@ class CursorPage<T> {
 
   final List<T> items;
   final String? nextCursor;
+
+  bool get hasMore => nextCursor != null && nextCursor!.isNotEmpty;
 }

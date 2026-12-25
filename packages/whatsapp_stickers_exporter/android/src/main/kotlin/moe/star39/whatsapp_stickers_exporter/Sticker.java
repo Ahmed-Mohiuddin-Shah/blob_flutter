@@ -5,6 +5,7 @@ import android.os.Build;
 import android.os.Parcel;
 import android.os.Parcelable;
 
+import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
 
 import java.util.List;
@@ -13,16 +14,21 @@ import java.util.Objects;
 class Sticker implements Parcelable {
     final String imageFileName;
     final List<String> emojis;
+    /** Null for a silent sticker. */
+    @Nullable
+    final String soundFileName;
     long size;
 
-    Sticker(String imageFileName, List<String> emojis) {
+    Sticker(String imageFileName, @Nullable String soundFileName, List<String> emojis) {
         this.imageFileName = imageFileName;
+        this.soundFileName = soundFileName;
         this.emojis = emojis;
     }
 
     private Sticker(Parcel in) {
         imageFileName = in.readString();
         emojis = in.createStringArrayList();
+        soundFileName = in.readString();
         size = in.readLong();
     }
 
@@ -42,6 +48,7 @@ class Sticker implements Parcelable {
     public String toString() {
         return "Sticker{" +
                 "imageFileName='" + imageFileName + '\'' +
+                ", soundFileName='" + soundFileName + '\'' +
                 ", emojis=" + emojis +
                 ", size=" + size +
                 '}';
@@ -60,6 +67,7 @@ class Sticker implements Parcelable {
     public void writeToParcel(Parcel dest, int flags) {
         dest.writeString(imageFileName);
         dest.writeStringList(emojis);
+        dest.writeString(soundFileName);
         dest.writeLong(size);
     }
 
@@ -69,12 +77,13 @@ class Sticker implements Parcelable {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         Sticker sticker = (Sticker) o;
-        return Objects.equals(imageFileName, sticker.imageFileName);
+        return Objects.equals(imageFileName, sticker.imageFileName)
+                && Objects.equals(soundFileName, sticker.soundFileName);
     }
 
     @RequiresApi(api = Build.VERSION_CODES.KITKAT)
     @Override
     public int hashCode() {
-        return Objects.hash(imageFileName, emojis, size);
+        return Objects.hash(imageFileName, soundFileName);
     }
 }
