@@ -100,7 +100,7 @@ Organic blobs hold avatars, sticker wells, round buttons and the upload button. 
 
 ## Logo
 
-The full logo, never redrawn or recoloured, at 48px or more. Tiny spots (browser tabs, the themed Android icon) use only its smiling sticker.
+The full logo, never redrawn or recoloured, at 48px or more. Tiny spots (browser tabs, the Stickers tab, the themed Android icon) use only its smiling sticker.
 
 ## Liquid
 

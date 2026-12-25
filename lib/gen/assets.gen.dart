@@ -28,11 +28,14 @@ class $AssetsFontsGen {
 class $AssetsImagesGen {
   const $AssetsImagesGen();
 
+  /// File path: assets/images/face.webp
+  AssetGenImage get face => const AssetGenImage('assets/images/face.webp');
+
   /// File path: assets/images/logo.webp
   AssetGenImage get logo => const AssetGenImage('assets/images/logo.webp');
 
   /// List of all assets
-  List<AssetGenImage> get values => [logo];
+  List<AssetGenImage> get values => [face, logo];
 }
 
 class $AssetsSvgsGen {

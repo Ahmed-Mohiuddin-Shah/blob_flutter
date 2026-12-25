@@ -34,7 +34,7 @@ class BlobberRow extends StatelessWidget {
           children: [
             Blobatar(
               username: b.username ?? b.displayTitle,
-              imageUrl: b.profile.avatarUrl,
+              imageUrl: b.avatarUrl,
               size: 84,
             ),
             const SizedBox(width: Gap.m),

@@ -21,7 +21,8 @@ class AdaptiveNavShell extends StatelessWidget {
     final landscape = XUtils.isLandscape(context);
     final items = [
       for (final (i, (icon, label)) in [
-        (icons.stickyNote, l10n.stickers),
+        // The smiling sticker from the logo.
+        (null, l10n.stickers),
         (icons.user, l10n.blobbers),
         (icons.printer, l10n.prints),
         (icons.layers, l10n.collections),
@@ -180,7 +181,8 @@ class _NavItem extends StatelessWidget {
     required this.onTap,
   });
 
-  final SvgGenImage icon;
+  /// Null shows the logo's smiling sticker, in its own colours.
+  final SvgGenImage? icon;
   final String label;
   final bool selected;
   final VoidCallback onTap;
@@ -203,10 +205,18 @@ class _NavItem extends StatelessWidget {
                 SizedBox(
                   height: 34,
                   child: Center(
-                    child: AppIcon(
-                      icon,
-                      color: selected ? BlobTokens.onGradient : t.secondary,
-                    ),
+                    child: icon == null
+                        ? Assets.images.face.image(
+                            width: 28,
+                            height: 28,
+                            excludeFromSemantics: true,
+                          )
+                        : AppIcon(
+                            icon!,
+                            color: selected
+                                ? BlobTokens.onGradient
+                                : t.secondary,
+                          ),
                   ),
                 ),
                 const SizedBox(height: 4),

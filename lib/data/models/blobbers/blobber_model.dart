@@ -103,6 +103,7 @@ class BlobberModel extends Equatable {
     this.username,
     this.linked = false,
     this.profile = const BlobberProfile(),
+    this.previewUrl,
     this.stickers = const [],
   });
 
@@ -115,9 +116,16 @@ class BlobberModel extends Equatable {
   @JsonKey(includeFromJson: false)
   final BlobberProfile profile;
 
+  /// Search hits carry the finished address of the picture instead of its id.
+  @JsonKey(includeFromJson: false)
+  final String? previewUrl;
+
   /// Directory rows carry a few recent stickers.
   @JsonKey(includeFromJson: false)
   final List<LibraryItem> stickers;
+
+  /// The picture they uploaded, if any.
+  String? get avatarUrl => profile.avatarUrl ?? previewUrl;
 
   String get displayTitle => profile.displayName.isNotEmpty
       ? profile.displayName
@@ -142,6 +150,9 @@ class BlobberModel extends Equatable {
         'displayName':
             ApiParse.pickString(json, ['displayName', 'name', 'title']) ?? '',
       }),
+      previewUrl: ApiParse.absoluteUrl(
+        ApiParse.pickString(json, ['previewUrl']),
+      ),
       stickers: [
         for (final s in ApiParse.maps(json['stickers']))
           LibraryItem.fromJson(s),
@@ -150,7 +161,15 @@ class BlobberModel extends Equatable {
   }
 
   @override
-  List<Object?> get props => [id, slug, username, linked, profile, stickers];
+  List<Object?> get props => [
+    id,
+    slug,
+    username,
+    linked,
+    profile,
+    previewUrl,
+    stickers,
+  ];
 }
 
 /// `GET /api/blobbers/me`: what is live, and an edit waiting for review.

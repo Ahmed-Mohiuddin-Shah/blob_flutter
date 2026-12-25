@@ -1,5 +1,6 @@
 import 'package:blob_flutter/configs/app/extensions/x_safe_cubit_mixin.dart';
 import 'package:blob_flutter/configs/remote/api/api_error.dart';
+import 'package:blob_flutter/configs/remote/api/auth/zitadel_auth.dart';
 import 'package:blob_flutter/configs/remote/api/me/me_repo.dart';
 import 'package:blob_flutter/data/models/me/capabilities.dart';
 import 'package:blob_flutter/data/models/me/me_model.dart';
@@ -25,6 +26,7 @@ class MeCubit extends Cubit<MeState> with XSafeEmitMixin {
   Future<void> load() async {
     xSafeEmit(MeState(me: state.me, loading: true));
     final r = await MeRepo.getMe();
+    if (r.error?.kind == ApiErrorKind.signIn) await ZitadelAuth.logRefusal();
     xSafeEmit(MeState(me: r.data ?? state.me, error: r.error));
   }
 

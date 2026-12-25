@@ -1,4 +1,5 @@
 import 'package:blob_flutter/configs/app/global/env_configs.dart';
+import 'package:blob_flutter/configs/remote/api/auth/token_check.dart';
 import 'package:blob_flutter/configs/utils/app_logger.dart';
 import 'package:blob_flutter/configs/utils/secure_storage.dart';
 import 'package:flutter_appauth/flutter_appauth.dart';
@@ -95,6 +96,16 @@ abstract final class ZitadelAuth {
       appLog.warning('Token refresh failed: $e');
       return RefreshOutcome.unavailable;
     }
+  }
+
+  /// Logs why the server turned the current session down.
+  static Future<void> logRefusal() async {
+    final why = whyRefused(
+      await secureStorage.accessToken,
+      issuer: EnvConfigs.zitadelIssuer,
+      apiClientId: EnvConfigs.zitadelApiClientId,
+    );
+    appLog.severe('BLOB refused the sign-in: $why');
   }
 
   static Future<void> signOut() => secureStorage.clearTokens();

@@ -248,6 +248,7 @@ Media: `…/media/{format}` with `format`: `png` \| `pdf`.
   "id": "11",
   "displayName": "jukeboxsaints",
   "description": null,
+  "avatarGlassObjectId": null,
   "href": "/blobbers/jukeboxsaints",
   "linked": false,
   "stickers": [{ "id": "54", "title": "…", "thumbUrl": "…", "href": "…" }]
