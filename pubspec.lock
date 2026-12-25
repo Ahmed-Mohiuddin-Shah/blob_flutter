@@ -44,10 +44,11 @@ packages:
   blob_editor:
     dependency: "direct main"
     description:
-      path: "../blob/blob_editor_flutter"
-      relative: true
-    source: path
-    version: "0.2.0-rc.1"
+      name: blob_editor
+      sha256: "18c660f22ada843b6886ceea1476503a923a9a7eb1364ded30d5ee249cf316ed"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.2.0"
   blobatar:
     dependency: "direct main"
     description:
