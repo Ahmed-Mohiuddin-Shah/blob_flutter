@@ -85,7 +85,7 @@ void main() {
     'profile': '/profile',
     'settings': '/profile/settings',
     'uploads': '/profile/uploads',
-    'whatsapp_packs': '/whatsapp-export',
+    'my_collections': '/whatsapp-export',
     'favourites': '/profile/favourites',
     'my_prints': '/profile/prints',
     'my_blobber': '/profile/blobber',

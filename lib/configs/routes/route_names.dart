@@ -41,7 +41,7 @@ abstract final class RouteNames {
 
   static const stickerClaim = '/stickers/:slug/claim';
   static const collectionEdit = '/collections/:slug/edit';
-  static const whatsappPacks = '/whatsapp-export';
+  static const myCollections = '/whatsapp-export';
   static const collectionWhatsapp = '/collections/:slug/whatsapp';
 
   /// The Stickers and Search tabs as pages of their own, above whatever led

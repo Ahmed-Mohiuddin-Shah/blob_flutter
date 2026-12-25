@@ -90,7 +90,7 @@ abstract final class DeepLinkMapper {
     if (path == RouteNames.favourites) return RouteNames.favourites;
     if (path == RouteNames.uploads) return RouteNames.uploads;
     if (path == RouteNames.profilePrints) return RouteNames.profilePrints;
-    if (path == RouteNames.whatsappPacks) return RouteNames.whatsappPacks;
+    if (path == RouteNames.myCollections) return RouteNames.myCollections;
     if (path == RouteNames.settings || path == '/settings') {
       return RouteNames.settings;
     }

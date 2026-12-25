@@ -1850,17 +1850,17 @@ abstract class AppLocalizations {
   /// **'{slug, select, memes{Memes} reactions{Reactions} animals{Animals} people{People} gaming{Gaming} anime{Anime} movies{Movies} internet{Internet} miscellaneous{Miscellaneous} other{}}'**
   String categoryLabel(String slug);
 
-  /// No description provided for @whatsappPacks.
+  /// No description provided for @collectionsArePacksTitle.
   ///
   /// In en, this message translates to:
-  /// **'WhatsApp packs'**
-  String get whatsappPacks;
+  /// **'Your collections are WhatsApp sticker packs too'**
+  String get collectionsArePacksTitle;
 
-  /// No description provided for @whatsappPacksBody.
+  /// No description provided for @collectionsArePacksBody.
   ///
   /// In en, this message translates to:
-  /// **'Any collection with 3 or more stickers can become a WhatsApp pack.'**
-  String get whatsappPacksBody;
+  /// **'Put 3 or more stickers in one, then tap its chat icon to add it to WhatsApp.'**
+  String get collectionsArePacksBody;
 
   /// No description provided for @noPackCollectionsTitle.
   ///

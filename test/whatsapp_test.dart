@@ -362,4 +362,46 @@ void main() {
     expect(router.state.uri.path, '/collections/cats/whatsapp');
     expect(find.text('Add 3 to WhatsApp'), findsOneWidget);
   });
+
+  testWidgets('Profile lists my collections, each one a WhatsApp pack', (
+    t,
+  ) async {
+    final list = FakeApi.fixture('collections') as Map;
+    api.on('GET /api/collections', {
+      'items': [
+        {
+          ...(list['items'] as List).first as Map,
+          'slug': 'cats',
+          'name': 'Cats',
+        },
+      ],
+    });
+    collection([sticker(37), sticker(2), sticker(3)]);
+    await t.runAsync(() => signInAs('member'));
+    await t.openApp('/profile');
+    expect(find.text('WhatsApp packs'), findsNothing);
+    final row = find.text('Collections').first;
+    await t.ensureVisible(row);
+    await t.settle();
+    await t.shot('my_collections_profile');
+    await t.tap(row);
+    await t.settle();
+    expect(
+      find.text('Your collections are WhatsApp sticker packs too'),
+      findsOneWidget,
+    );
+    await t.shot('my_collections');
+
+    await t.tap(find.bySemanticsLabel(RegExp('^WhatsApp pack, ')));
+    await t.settle();
+    expect(router.state.uri.path, '/collections/cats/whatsapp');
+    router.pop();
+    await t.settle();
+
+    await t.tap(find.bySemanticsLabel(RegExp(r', \d+ items?$')).first);
+    await t.settle();
+    expect(router.state.uri.path, '/collections/cats');
+    // The pack is one tap away from the collection too.
+    expect(find.text('WhatsApp pack'), findsOneWidget);
+  });
 }

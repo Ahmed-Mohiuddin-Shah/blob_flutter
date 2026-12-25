@@ -96,6 +96,11 @@ class ProfileView extends StatelessWidget {
                 ),
                 sliver: SliverList.list(
                   children: [
+                    go(
+                      icons.layers,
+                      l10n.collections,
+                      RouteNames.myCollections,
+                    ),
                     go(icons.stickyNote, l10n.uploads, RouteNames.uploads),
                     go(
                       icons.circleAlert,
@@ -105,11 +110,6 @@ class ProfileView extends StatelessWidget {
                     go(icons.heart, l10n.favourites, RouteNames.favourites),
                     go(icons.printer, l10n.myPrints, RouteNames.profilePrints),
                     go(icons.user, l10n.myBlobber, RouteNames.profileBlobber),
-                    go(
-                      icons.messageCircle,
-                      l10n.whatsappPacks,
-                      RouteNames.whatsappPacks,
-                    ),
                   ],
                 ),
               ),

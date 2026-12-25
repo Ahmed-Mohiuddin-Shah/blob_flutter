@@ -96,7 +96,7 @@ Organic blobs hold avatars, sticker wells, round buttons and the upload button. 
 - Loading shows skeletons in the shape of the content. Empty and error states say what to do and offer it.
 - Icons are Lucide, 20–24px.
 - Pressing, morphing and opening take 160–260ms, ease-out. Reduced motion turns all motion off.
-- WhatsApp packs are made from a collection. `ClipTrimmer` appears for clips; it is only required over 10 seconds.
+- WhatsApp packs are made from a collection. Profile calls the page Collections and says inside that each one is a WhatsApp sticker pack too. `ClipTrimmer` appears for clips; it is only required over 10 seconds.
 
 ## Logo
 

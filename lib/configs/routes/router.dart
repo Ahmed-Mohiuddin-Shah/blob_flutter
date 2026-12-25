@@ -33,7 +33,7 @@ import 'package:blob_flutter/presentation/stickers/sticker_detail_view.dart';
 import 'package:blob_flutter/presentation/stickers/sticker_edit_view.dart';
 import 'package:blob_flutter/presentation/stickers/stickers_view.dart';
 import 'package:blob_flutter/presentation/whatsapp/whatsapp_pack_view.dart';
-import 'package:blob_flutter/presentation/whatsapp/whatsapp_packs_view.dart';
+import 'package:blob_flutter/presentation/collections/my_collections_view.dart';
 import 'package:blob_flutter/presentation/widgets/blob_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -300,8 +300,8 @@ final GoRouter router = GoRouter(
       builder: (_, _) => const BlobberLinkView(),
     ),
     GoRoute(
-      path: RouteNames.whatsappPacks,
-      builder: (_, _) => const WhatsappPacksView(),
+      path: RouteNames.myCollections,
+      builder: (_, _) => const MyCollectionsView(),
     ),
     GoRoute(
       path: RouteNames.collectionWhatsapp,

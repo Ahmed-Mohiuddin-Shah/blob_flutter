@@ -1018,11 +1018,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get whatsappPacks => 'WhatsApp packs';
+  String get collectionsArePacksTitle =>
+      'Your collections are WhatsApp sticker packs too';
 
   @override
-  String get whatsappPacksBody =>
-      'Any collection with 3 or more stickers can become a WhatsApp pack.';
+  String get collectionsArePacksBody =>
+      'Put 3 or more stickers in one, then tap its chat icon to add it to WhatsApp.';
 
   @override
   String get noPackCollectionsTitle => 'Start with a collection';

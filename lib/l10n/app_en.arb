@@ -459,8 +459,8 @@
       }
     }
   },
-  "whatsappPacks": "WhatsApp packs",
-  "whatsappPacksBody": "Any collection with 3 or more stickers can become a WhatsApp pack.",
+  "collectionsArePacksTitle": "Your collections are WhatsApp sticker packs too",
+  "collectionsArePacksBody": "Put 3 or more stickers in one, then tap its chat icon to add it to WhatsApp.",
   "noPackCollectionsTitle": "Start with a collection",
   "noPackCollectionsBody": "Collect at least 3 stickers you like. Then send them to WhatsApp as a pack.",
   "inWhatsapp": "In WhatsApp",

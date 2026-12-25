@@ -1014,11 +1014,12 @@ class AppLocalizationsUr extends AppLocalizations {
   }
 
   @override
-  String get whatsappPacks => 'واٹس ایپ پیکس';
+  String get collectionsArePacksTitle =>
+      'آپ کے مجموعے واٹس ایپ اسٹیکر پیک بھی ہیں';
 
   @override
-  String get whatsappPacksBody =>
-      'تین یا زیادہ اسٹیکرز والا کوئی بھی مجموعہ واٹس ایپ پیک بن سکتا ہے۔';
+  String get collectionsArePacksBody =>
+      'کسی مجموعے میں 3 یا زیادہ اسٹیکرز ڈالیں، پھر اسے واٹس ایپ میں شامل کرنے کے لیے اس کے چیٹ آئیکن پر ٹیپ کریں۔';
 
   @override
   String get noPackCollectionsTitle => 'مجموعے سے شروع کریں';

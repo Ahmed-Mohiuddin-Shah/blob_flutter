@@ -5,22 +5,25 @@ import 'package:blob_flutter/logic/whatsapp_export/whatsapp_packs_cubit.dart';
 import 'package:blob_flutter/logic/whatsapp_export/whatsapp_sender.dart';
 import 'package:blob_flutter/presentation/widgets/app_icon.dart';
 import 'package:blob_flutter/presentation/widgets/auth_gate.dart';
+import 'package:blob_flutter/presentation/widgets/blob_button.dart';
+import 'package:blob_flutter/presentation/widgets/blob_fab.dart';
 import 'package:blob_flutter/presentation/widgets/blob_motion.dart';
 import 'package:blob_flutter/presentation/widgets/blob_sheet.dart';
 import 'package:blob_flutter/presentation/widgets/states.dart';
+import 'package:blob_flutter/presentation/stickers/sticker_status.dart';
 import 'package:blob_flutter/presentation/widgets/tiles.dart';
 import 'package:blob_flutter/presentation/widgets/zune_scaffold.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-/// The member's collections, each of which can be a WhatsApp pack.
-class WhatsappPacksView extends StatelessWidget {
-  const WhatsappPacksView({super.key});
+/// The member's own collections. Each is also a WhatsApp sticker pack.
+class MyCollectionsView extends StatelessWidget {
+  const MyCollectionsView({super.key});
 
-  static Future<void> _open(BuildContext context, String slug) async {
+  static Future<void> _open(BuildContext context, String route) async {
     final cubit = context.read<WhatsappPacksCubit>();
-    await context.push(RouteNames.whatsappPack(slug));
+    await context.push(route);
     await cubit.load();
   }
 
@@ -45,7 +48,7 @@ class WhatsappPacksView extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return AuthGate(
-      title: l10n.whatsappPacks,
+      title: l10n.collections,
       child: BlocProvider(
         create: (_) => WhatsappPacksCubit(appDatabase)..load(),
         child: BlocBuilder<WhatsappPacksCubit, WhatsappPacksState>(
@@ -53,8 +56,14 @@ class WhatsappPacksView extends StatelessWidget {
             final cubit = context.read<WhatsappPacksCubit>();
             final others = state.others;
             return ZuneScaffold(
-              title: l10n.whatsappPacks.toLowerCase(),
+              title: l10n.collections.toLowerCase(),
               onRefresh: cubit.load,
+              fab: BlobFab(
+                needsUpload: false,
+                icon: Assets.svgs.lucide.plus,
+                label: l10n.newCollection,
+                onTap: () => _open(context, RouteNames.collectionsNew),
+              ),
               slivers: [
                 if (state.collections.isNotEmpty)
                   SliverPadding(
@@ -65,11 +74,10 @@ class WhatsappPacksView extends StatelessWidget {
                       Gap.l,
                     ),
                     sliver: SliverToBoxAdapter(
-                      child: Text(
-                        l10n.whatsappPacksBody,
-                        style: context.text.bodyLarge!.copyWith(
-                          color: context.blob.secondary,
-                        ),
+                      child: NoticeBox(
+                        icon: Assets.svgs.lucide.messageCircle,
+                        title: l10n.collectionsArePacksTitle,
+                        body: l10n.collectionsArePacksBody,
                       ),
                     ),
                   ),
@@ -104,6 +112,7 @@ class WhatsappPacksView extends StatelessWidget {
                       itemCount: state.collections.length,
                       itemBuilder: (context, i) {
                         final c = state.collections[i];
+                        final slug = c.slug ?? c.id;
                         final sent = state.isSent(c);
                         final detail = sent
                             ? l10n.inWhatsapp
@@ -113,7 +122,8 @@ class WhatsappPacksView extends StatelessWidget {
                           children: [
                             PressBuilder(
                               label: '${c.displayTitle}, $detail',
-                              onTap: () => _open(context, c.slug ?? c.id),
+                              onTap: () =>
+                                  _open(context, RouteNames.collection(slug)),
                               builder: (_, pressed) => CollectionCollage(
                                 id: c.id,
                                 urls: c.previewUrls,
@@ -123,15 +133,16 @@ class WhatsappPacksView extends StatelessWidget {
                             TileCaption(
                               title: c.displayTitle,
                               subtitle: detail,
-                              trailing: !sent
-                                  ? null
-                                  : Padding(
-                                      padding: const EdgeInsets.all(12),
-                                      child: AppIcon(
-                                        Assets.svgs.lucide.check,
-                                        color: context.blob.success,
-                                      ),
-                                    ),
+                              trailing: BlobIconButton(
+                                icon: Assets.svgs.lucide.messageCircle,
+                                label:
+                                    '${l10n.whatsappPack}, ${c.displayTitle}',
+                                color: sent ? context.blob.success : null,
+                                onPressed: () => _open(
+                                  context,
+                                  RouteNames.whatsappPack(slug),
+                                ),
+                              ),
                             ),
                           ],
                         );
@@ -162,7 +173,10 @@ class WhatsappPacksView extends StatelessWidget {
                             chevron: p.collectionSlug != null,
                             onTap: () => p.collectionSlug == null
                                 ? _sendAgain(context, p)
-                                : _open(context, p.collectionSlug!),
+                                : _open(
+                                    context,
+                                    RouteNames.whatsappPack(p.collectionSlug!),
+                                  ),
                           ),
                       ],
                     ),
