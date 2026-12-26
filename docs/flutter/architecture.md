@@ -17,7 +17,7 @@ Structure mirrors the aqarat customer app pattern: layered `configs` / `data` / 
 | Images | `cached_network_image` |
 | Icons | Lucide SVGs from `https://lucide.dev/icons/{name}` → `assets/svgs/lucide/` → FlutterGen (**not** `lucide_icons`) |
 | Auth | Zitadel PKCE via `flutter_appauth` |
-| Editor | `blob_editor` **0.2.0** |
+| Editor | `blob_editor` **0.2.2** |
 | WhatsApp | `whatsapp_stickers_exporter` (Android + iOS; vendored at `packages/whatsapp_stickers_exporter` with AGP `namespace` patch) |
 | Observability | `measure_flutter` + `logging` bridge |
 | Env | `flutter_dotenv` — `{FLAVOR}_KEY` in one `.env` |
@@ -116,7 +116,7 @@ HTTPS host from `*_DEEPLINK_HOST` / `*_BASE_URL` (Android App Links + Flutter de
 - A finished, unsent sticker is kept as a draft, per account.
 - `MediaPrepare` shrinks pictures to the limit and refuses GIFs and videos that are too big.
 
-The app uses `blob_editor` 0.2.0 from pub.dev. To try changes to the package before they are published, point an untracked `pubspec_overrides.yaml` at a checkout next to this repo:
+The app uses `blob_editor` 0.2.2 from pub.dev. To try changes to the package before they are published, point an untracked `pubspec_overrides.yaml` at a checkout next to this repo:
 
 ```yaml
 dependency_overrides:

@@ -45,10 +45,10 @@ packages:
     dependency: "direct main"
     description:
       name: blob_editor
-      sha256: "18c660f22ada843b6886ceea1476503a923a9a7eb1364ded30d5ee249cf316ed"
+      sha256: "4b261943c537282e2266bb452db41316e2fe91a5af11be0f08be2e2ae1999237"
       url: "https://pub.dev"
     source: hosted
-    version: "0.2.0"
+    version: "0.2.2"
   blobatar:
     dependency: "direct main"
     description:
