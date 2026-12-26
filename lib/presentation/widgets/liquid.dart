@@ -133,8 +133,9 @@ class _PlainDrops extends CustomPainter {
       !listEquals(old.drops, drops) || old.color != color;
 }
 
-/// Marks the current one of several places. On a change it pours from the old
-/// place into the new one: the front leaves at once, the rest follows.
+/// Marks the current one of several places. On a change one drop stretches from
+/// the old place to the new one: the front leaves first, the rest follows, and a
+/// neck keeps them in one piece however far it goes.
 class LiquidMarker extends StatefulWidget {
   const LiquidMarker({
     super.key,
@@ -160,27 +161,58 @@ class _LiquidMarkerState extends State<LiquidMarker>
     duration: Motion.pour,
     value: 1,
   );
-  late Rect? _from = widget.target;
+
+  /// How far the front may get ahead, so a long way doesn't tear the drop.
+  static const _reach = 88.0;
+
+  /// Starts softly and settles softly.
+  static const _flow = Cubic(.35, 0, .15, 1);
+
+  /// Where the two ends of the drop set off.
+  late ({Rect front, Rect back})? _from = _still(widget.target);
+
+  static ({Rect front, Rect back})? _still(Rect? r) =>
+      r == null ? null : (front: r, back: r);
 
   @override
   void didUpdateWidget(LiquidMarker old) {
     super.didUpdateWidget(old);
-    if (old.target == widget.target) return;
-    final resized = old.size != widget.size;
+    final to = widget.target;
+    if (old.target == to) return;
     if (old.target == null ||
-        widget.target == null ||
-        resized ||
+        to == null ||
+        old.size != widget.size ||
         MediaQuery.disableAnimationsOf(context)) {
-      _from = widget.target;
+      _from = _still(to);
       _pour.value = 1;
       return;
     }
-    _from = _front(old.target!);
-    _pour.forward(from: 0);
+    // Tapped again on the way: carry on from where the drop is.
+    final now = _from = _ends(old.target!);
+    final way = (to.center - now.front.center).distance;
+    _pour
+      ..duration = Motion.pour + Duration(milliseconds: math.min(way, 400) ~/ 3)
+      ..forward(from: 0);
   }
 
-  Rect _front(Rect to) =>
-      Rect.lerp(_from ?? to, to, Curves.easeOutQuint.transform(_pour.value))!;
+  ({Rect front, Rect back}) _ends(Rect to) {
+    final t = _pour.value;
+    final from = _from ?? _still(to)!;
+    final front = Rect.lerp(from.front, to, _flow.transform(t))!;
+    // Between rows a neck would be a box, so the drop just glides.
+    if ((to.center.dx - from.back.center.dx).abs() > 1 &&
+        (to.center.dy - from.back.center.dy).abs() > 1) {
+      return (front: front, back: front);
+    }
+    final back = Rect.lerp(
+      from.back,
+      to,
+      const Interval(.16, 1, curve: _flow).transform(t),
+    )!;
+    final gap = back.center - front.center;
+    if (gap.distance <= _reach) return (front: front, back: back);
+    return (front: front, back: back.shift(gap * (_reach / gap.distance - 1)));
+  }
 
   @override
   void dispose() {
@@ -195,30 +227,29 @@ class _LiquidMarkerState extends State<LiquidMarker>
     return AnimatedBuilder(
       animation: _pour,
       builder: (context, _) {
-        final t = _pour.value;
-        final from = _from ?? to;
-        final front = _front(to);
-        final back = Rect.lerp(
-          from,
-          to,
-          const Interval(.18, 1, curve: Curves.easeInOutCubic).transform(t),
-        )!;
-        // Thinner in the middle of the way, like a pulled drop.
-        final thin = math.sin(math.pi * t);
-        Drop drop(Rect r, double by) {
-          final d = r.deflate(math.min(r.shortestSide * by * thin, 12));
-          return (rect: d, radius: d.shortestSide / 2);
-        }
-
+        final (:front, :back) = _ends(to);
+        // 0 at rest, 1 when pulled as far as it goes.
+        final pull = math.min(
+          (front.center - back.center).distance / _reach,
+          1.0,
+        );
+        Drop drop(Rect r) => (rect: r, radius: r.shortestSide / 2);
+        final thick = math.min(front.shortestSide, back.shortestSide);
         return LiquidLayer(
           size: widget.size,
           color: widget.color,
-          stretch: 34 * thin,
+          stretch: 14 * pull,
           drops: [
-            drop(front, .1),
-            if (t < 1) ...[
-              drop(back, .22),
-              drop(Rect.lerp(front, back, .5)!, .32),
+            drop(front.deflate(2 * pull)),
+            if (pull > 0) ...[
+              drop(back.deflate(4 * pull)),
+              // The neck, thinner the further it is pulled.
+              drop(
+                Rect.fromPoints(
+                  front.center,
+                  back.center,
+                ).inflate(thick * (1 - .45 * pull) / 2),
+              ),
             ],
           ],
         );

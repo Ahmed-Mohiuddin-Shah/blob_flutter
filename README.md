@@ -5,9 +5,8 @@ The member app for BLOB: browse, make, remix, collect and print stickers, and se
 ## Run
 
 1. Fill `.env` (`DEV_…` and `PROD_…` keys, see `docs/flutter/architecture.md`).
-2. Until `blob_editor` 0.2.0 is on pub.dev, create `pubspec_overrides.yaml` as described there under *Editor*.
-3. `flutter pub get`
-4. `flutter run --flavor dev`
+2. `flutter pub get`
+3. `flutter run --flavor dev`
 
 After changing models, assets or tables: `dart run build_runner build --delete-conflicting-outputs`. After changing `lib/l10n/*.arb`: `flutter gen-l10n`.
 

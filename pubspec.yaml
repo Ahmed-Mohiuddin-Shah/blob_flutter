@@ -28,7 +28,7 @@ dependencies:
   measure_flutter: ^0.9.1
   logging: ^1.3.0
   flutter_appauth: ^9.0.0
-  blob_editor: ^0.2.0
+  blob_editor: ^0.2.2
   # pub 1.0.0 lacks AGP namespace — vendored + patched under packages/
   whatsapp_stickers_exporter:
     path: packages/whatsapp_stickers_exporter
